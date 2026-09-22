@@ -81,5 +81,84 @@ Università degli Studi ``Roma Tre"}}
 \clearpage
 \pagenumbering{arabic}
 
+\section{Introduzione}
+
+% esame formato da 
+% - componente scritto (esame o 4 esoneri)
+% - componente orale: discussione di un articolo scientifico
+% l'alterativa più efficace è quella di effettuare prove intermedie, sostitutive della prova scritta
+% parte orale:
+% - si pubblicano proposte di progetto (più impegnativo) o paper (articoli sfidanti, su conferenze SOTA, STOX, FOX, AITAC, ESA)
+% non è di interesse discutere completamente l'articolo -> individuare conoscenze nuove o interessanti con accenni di computazione dell'algoritmo, etc. or smt idk
+
+
+% libri di testo 
+% corso di algoritmi per big data metodologico, corso di big data tecnologico
+
+Si definiscono i ``Big Data'', quando i dati sono di dimensioni tali di quando il tempo per poterli manipolare o processare sono maggiori delle capacità di singole macchine di computazione. 
+
+I dati denominati come big data sono classificati secondo una tassonomia delle quattro `V':
+\begin{itemize}
+    \item Volume: i dati sono di dimensioni tali da non poter essere memorizzati in memoria centrale o secondaria del calcolatore
+    \item Varietà: i dati sono estremamente eterogenei
+    \item Velocità: i dati sono prodotti ad un tasso estremamente rapido, per esempio in real time, ed arrivano velocemente in un flusso e deve essere possibile elaborare velocemente a questi dati, non potendoli memorizzare in memoria
+    \item Veracità: dipende dall'affidabilità dei dati, dal rumore, dal bias, etc. 
+\end{itemize}
+
+Algoritmi hanno necessità di risorse, la sua esecuzione è un processo fisico, poiché i dati vengono processati senza memorizzarli, si favoriscono algoritmi di costo lineare. Si parlerà anche di algoritmi di costo esponenziale, alcuni problemi sono computazionalmente difficili, spesso NP-hard, ed in quel caso il carico diventa oneroso anche per piccoli dataset per ogni macchina. Questi algoritmi rispondono al problema in modo esatto, ragionando rispetto alla base dell'esponente per discuterne l'efficienza.
+
+Si utilizzerà la notazione $O^*(f(n))$ e $\tilde{O}(f(n))$, per sopprimere termini polinomiali, il primo, e polilogaritmici, il secondo, di poco interesse. La componente logaritmica è spesso di poco interesse su problemi a poche dimensioni, dato che l'esponente del logaritmo dipende dalla dimensione dei dati.
+
+
+\begin{itemize}
+    \item 
+    % -- de lozzo
+    \item Quando i dati hanno molteplici dimensioni incorre la \textit{curse of dimensionality}, dove il costo computazionale per l'elaborazione di queste dati è dipendente dalla dimensione. Servono delle strutture dati che siano \textit{dimensional aware}, in modo da gestire la dimensione in modo il quanto più possibile efficiente. 
+    \item Si analizzerà come attaccare il problema di comprimere i dati, accettando una perdita di accurata, una di queste tecniche è la \textit{locality-sensitive hashing}.
+    % -- frati
+    \item Si vuole produrre una risposta ad uno stream di dati, nonostante non sia possibile memorizzare questo stream di dati, con un certo grado di accuratezza ed un'elevata probabilità di essere vicino alla risposta corretta. 
+    \item Si parlerà dei problemi sfidanti, di cui non sono noti algoritmi polinomiali, dove i dati sono memorizzati in memoria su un singolo calcolatore, ma il task è molto costoso e si vuole rispondere in maniera esatta. Si introdurranno algoritmi \textit{fixed-parameter tractable}, questi permettono di avere algoritmi polinomiali sotto certe condizioni, ed algoritmi sotto-esponenziali, dove la base dell'esponente non è eccessivamente grande. 
+\end{itemize}
+
+L'obiettivo è quello di presentare algoritmi e strutture di dati per:
+\begin{itemize}
+    \item Query multidimensionali: in particolari query ortogonali, interrogazioni geometriche, la tecnica di \textit{fractional cascading}, kD-trees, range trees e layered trees
+    \item Similarity detection: closest pari, interrogazioni di tipo neighbor search, spazi euclidei e non e locality-sensitive hashing
+    \item Streaming: algoritmi randomizzati come Monte Carlo e Las Vegas, altri algoritmi che non hanno una garanzia di correttezza, e terminano, oppure producono una stima del tempo di calcolo per la risposta esatta
+    \item Problemi computazionalmente difficili: tecniche di branching e kernelizazzione, e più avanzate di iterative compression e parametrizzazione
+\end{itemize}
+
+\clearpage
+
+\section{Interrogazioni su Dati Multidimensionali}
+
+I dati che vengono memorizzati in tuple diventano multidimensionali, anche se non lo sono in origine, quando vengono inseriti in database relazionali. Alcuni dati sono intrinsecamente multidimensionali, come i dati satellitari o da simulazioni o esperimenti scientifici, il CERN produce un petabyte di dati al giorno, e questi dati devono essere processati velocemente.
+
+Altri dati sono relativi all'embedding di grafi, di grandi dimensioni, anche pensando al web. Ci sono tanti metodi per prendere questi dati e convertirli in vettori, per preservare delle caratteristiche strutturali del grafo.
+
+Un datapoint multidimensionale è un record, vettore o tupla, appartenente a qualche dominio $(x_1, \cdots, x_d)\in T_1\prod\cdots\prod T_d$. Molto spesso $T_i$ appartengono agli interi o i reali, poiché è facilmente convertirle in tuple su $\mathbb{R}^d$, per poter interpretare le interrogazioni come query geometriche. Poiché sono più facili da comprendere, ed in secondo luogo ci sono tanti algoritmi dalla computational geometry per aiutare in queste interrogazioni come punti in uno spazio $\mathbb{R}^d$. 
+
+% tipi di interrogazioni
+
+Supponendo di dover analizzare dati biomedici relativi a dei pazienti con $d=100$ caratteristiche fisiche, pensati come tuple numeriche in $\mathbb{R}^d$. 
+\begin{itemize}
+    \item Le interrogazioni più famose sono quelle ortogonali di ricerca, tipiche per i database relazionali oppure per computer graphics. Formalmente questo tipo di interrogazione parte da un insieme di punti $P$ in $\mathbb{R}^d$ ed un insieme di intervalli di ricerca $[x_1,x_1'],\cdots,[x_d,x_d']$, con $x_i\leq x_i'$; si vuole determinare il sottoinsieme di punti $p=(p_1,\cdots,_d)\in P$ tali che $x_i\leq p_i \leq x_i'$, per ogni $i\in [d]=\{1,\cdots,d\}$. 
+    Questi intervalli determinano un ipercubo nello spazio $\mathbb{R}^d$ e si vogliono restituire i punti catturati da questo volume. Una variante l'\textit{orthogonal range counting}, determina il numero di punti contenuti all'interno dell'ipercubo invece di restituirli.
+    \item Un altro tipo di interrogazioni \textit{simplex range searching}, invece di avere dei range si hanno $k$ disuguaglianze, anche maggiori del numero di dimensioni $\alpha_i^1x_1+\cdots+\alpha_i^dx_d\geq \beta_i$, ed il risultato è il contenuto del volume chiuso generato, simplesso, $p=(p_1,\cdots,p_d)\in P$ tali che $\alpha_i^1p_1+\cdots \alpha_i^dp_d\geq\beta_i$ per $i\in [d]$. Si ha anche una variante di counting per questa struttura dati.
+    \item \textit{Nearest Neighbor Search} (NSS), dato un punto di interrogazione $p$, si vuole cercare il punto $q$, il più simile a $p$. Si ha bisogno di una metrica di dissimilarità, espressa come una misura di distanza che prende due coppie di elementi dello spazio e ne restituisce un numero strettamente positivo o zero, una metrica è $\delta: P\prod P\to [0,\infty)$ che rispetta l'identità la simmetria e la disuguaglianza triangolare. Ci sono molte distanze metriche di interesse. Il punto di interrogazione non necessariamente si trova nell'insieme $p\in P$, può essere un vettore di caratteristiche artificiale. Il risultato è il punto $q\in P$, con la distanza minima dal punto di interrogazione, $\min_{q\in P, p\neq q}\delta(p,q)$. 
+    Varianti $k$-NNS individuano i $k$ elementi più simili a $p$, usati per generare i grafi di similarità sui dataset. Un altro tipo sono la ricerca della \textit{closest pair}, la coppia di elementi più simili, $p$ e $q$ con il valore massimo di similarità.
+\end{itemize}
+
+
+Per effettuare queste interrogazioni molto spesso si possono decomporre le interrogazioni per arrivare nel contesto di una singola macchina, partizionando il dataset in un cluster di macchine. Si considera un cluster di $k$ workers $w_i$, su una rete locale con memoria $M_i$, con un server che permette la coordinazione tra questi workers.
+Si vorrebbe suddividere la query su $k$ subqueries indipendenti, assumendo di poter assegnare una porzione dei data points $N$ sul singolo worker con $n_i=\left\lfloor M_i/\text{record size}\right\rfloor$. Se l'interrogazione dipende dalla distribuzione relativa dei punti nello spazio, in questo contesto è difficile decomporre le interrogazioni tra i vari workers. Assumendo che sia possibile suddividere le interrogazioni tra i vari workers, si possono memorizzare i dati in memoria centrale per ogni macchina. Sono comunque necessari algoritmi efficienti su ogni macchina. Questi algoritmi comprendono un tempo di pre-processamento dei dati e di interrogazione. Un tempo di interrogazione lineare non è utile, poiché equivale a leggere tutti i punti, non usando la struttura di supporto creata, la dipendenza dalla dimensione è spesso esponenziale $\mathcal{O}_d(n^{1-1/d})$, ed il miglior tempo è logaritmico elevato alla dimensione $\mathcal{O}_d(\log^dn)$.
+Per ottenere questi risultati è necessario realizzare una struttura dati di supporto, il miglior tempo è lineare $\mathcal{O}_d(n)$, dovendo leggere tutti i dati, oppure è esponenziale rispetto alla dimensione per il numero di dati $\mathcal{O}_d(n^d)$.
+
+Si indica con $\mathcal{O}_d$ per nascondere una dipendenza dal numero di dimensioni triviali, $g(n,d)\in \mathcal{O}_d(f(n,d))$ se $g(n,d)\in\mathcal{O}(c_d\cdot f(n,d))$ per una qualche costante $c_d$ dipendente dalla dimensione.
+
+Coppie comuni per il tempo degli algoritmi sono $\mathcal{O}_d(n\log^dn)$ per il pre-processamento e tempo logaritmico o dipendente dalla dimensione $\mathcal{O}_d(n^{1-1/d})$, $\mathcal{O}_d(\log^dn)$. All'aumentare della dimensione il termine $1-1/d$ si avvina sempre di più ad uno, quindi l'interrogazione è sempre più simile ad una scansione lineare degli elementi. 
+
+Una volta che le interrogazioni delle singole macchine sono concluse, la ricomposizione è semplice quando la decomposizione non è vincolata alla posizione dei punti nello spazio. Alcuni problemi sono P-hard in due dimensioni e NP-hard su dimensioni più elevate, Richard Bellman ha coniato il termine \textit{curse of dimensionality}, la caratteristica dei problemi di diventare molto più difficili da risolvere all'aumentare del numero delle dimensioni.
+Coprire $\mathbb{R}^2$ con $k$ semi-piani in un dato insieme è in PTIME, passando a $\mathbb{R}^3$, con $k$ semi-spazi il problema diventa NP-hard. Altri problemi diventano meno efficienti all'aumentare delle dimensioni, il problema della separabilità lineare consiste nel dividere due insiemi di punti in $\mathbb{R}^n$, con un iperpiano. Per $d\in\{2,3\}$ si può calcolare in $O(n\log n)$, mentre per maggiori dimensioni lo stesso problema è noto per $O(n^{\lfloor d/2\rfloor})$, questo è un problema principale nella classificazione dei dataset.
 
 \end{document}
