@@ -161,4 +161,50 @@ Coppie comuni per il tempo degli algoritmi sono $\mathcal{O}_d(n\log^dn)$ per il
 Una volta che le interrogazioni delle singole macchine sono concluse, la ricomposizione è semplice quando la decomposizione non è vincolata alla posizione dei punti nello spazio. Alcuni problemi sono P-hard in due dimensioni e NP-hard su dimensioni più elevate, Richard Bellman ha coniato il termine \textit{curse of dimensionality}, la caratteristica dei problemi di diventare molto più difficili da risolvere all'aumentare del numero delle dimensioni.
 Coprire $\mathbb{R}^2$ con $k$ semi-piani in un dato insieme è in PTIME, passando a $\mathbb{R}^3$, con $k$ semi-spazi il problema diventa NP-hard. Altri problemi diventano meno efficienti all'aumentare delle dimensioni, il problema della separabilità lineare consiste nel dividere due insiemi di punti in $\mathbb{R}^n$, con un iperpiano. Per $d\in\{2,3\}$ si può calcolare in $O(n\log n)$, mentre per maggiori dimensioni lo stesso problema è noto per $O(n^{\lfloor d/2\rfloor})$, questo è un problema principale nella classificazione dei dataset.
 
+\subsection{}
+
+% -- cope w/ CoD
+
+Molte applicazioni importanti, partendo dal mondo reale, rimangono in $\mathbb{R}^3$, oppure si può proiettare l'insieme su dimensioni inferiori per effettuare le interrogazioni rilevanti. Oppure si possono utilizzare tecniche di riduzione di dimensionalità, analizzando i componenti principali o con il lemma di Johnson-Lindenstrauss, per cui distanze euclidee possono essere mantenute. 
+Considerando $P=\{p_i\}\subset\mathbb{R}^d$ e $0<\epsilon<0$. Allora per ogni $n>8\log N/\epsilon^2$, esiste un mapping tra $f:\mathbb{R}^d\to\mathbb{R}^n$, tale che per ogni punti $p_i,p_j\in P$:
+\begin{gather*}
+    (1-\epsilon)||p_i-p_j||_2\leq||f(p_i)-f(p_j)||_2\leq(1+\epsilon)||p_i-p_j||_2
+\end{gather*}
+
+Si può abbassare il numero di dimensioni in modo logaritmico rispetto al numero di punti nello spazio. 
+
+Interrogazioni ortogonali possono essere suddivise su più worker facilmente, essendo indipendenti dalla geometria, potendo distribuire ad ogni worker il numero di punti che è in grado di gestire. Ogni worker risponde alla stessa interrogazione, sul sotto-insieme di punti attribuiti, semplicemente unendo le risposte parziali. Analogamente per la ricerca su simplesso, essendo geometricamente indipendente.
+
+Per la NNS, si possono assegnare i punti arbitrariamente ad i worker, dovendo però modificare la funzione di fusione finale, prendendo l'ottimo tra tutte le soluzioni parziali. Assumendo che i worker siano pochi, il minimo tra tutti i punti individuati $q_i=\text{NNS}(P_i,p)$, $q=\min_{q\{p_i\}} d(p,q)$. 
+Il NNS restituisce un elemento, ma potrebbero essere presenti più punti ottimi...
+
+
+Un interrogazione differente è la CP, \textit{Closest Pari}, che produce una coppia di distanza minima all'interno del dataset. Non si possono distribuire i punti alle macchine arbitrariamente, poiché la soluzione dipende dalla posizione relativa tra i punti nello spazio. Si potrebbe spezzare una coppia di punti a distanza minima, assegnando i punti a due worker diversi.
+Si potrebbe dividere l'insieme di punti in una griglia, assegnando i punti interni ad una di queste griglie ad un worker. Se due punti sono stati separati, allora si trovano su celle adiacenti, quindi è sufficiente comunicare con le sezioni vicine per determinare se si è spezzata la coppia di a distanza minima. Tuttavia, quest'assegnazione non considera la memoria di ogni worker, poiché si assegnano i punti senza considerare la loro distribuzione nello spazio, solamente se i punti sono uniformemente distribuiti nello spazio è possibile utilizzare quest'approccio.
+Un altro approccio consiste nella sezionare lo spazio, mantenendo una certa sovrapposizione tra le varie sezioni, questa è possibile se è data una qualche conoscenza sul dataset, avendo una stima della distanza minima, impostando la sovrapposizione a distanza maggiore. Questa suddivisione non di facile distribuzione. Tuttavia, questo approccio richiede sia una distribuzione uniforme dei punti nel dataset, sia una stima sulla distanza minima tra due punti.
+
+\subsection{Orthogonal Ragne Search}
+
+Nella ricerca ortogonale, si possono realizzare strutture dati di sostegno, indipendenti dalla posizione dei punti, una possibile è basata sulla suddivisione in una griglia dei punti, assumendo che ci sia un punto con la coordinata $x$ e $y$ pari a zero, per poter realizzare una griglia rispetto a questo punto origine. Si può determinare un parametro $M$, il massimo tra la larghezza e l'altezza del dataset, considerando un dataset in $\mathbb{R}^2$ per semplicità. Questa larghezza viene usata per determinare la larghezza di ognuna delle sezioni:
+\begin{gather*}
+    W = \frac{\max(\max(X),\max(Y))}{M}
+\end{gather*}
+
+Per ognuna delle sezioni si crea una lista di punti $L_{i,j}$, scorrendo tutti i punti, guardando le sue coordinate e si dividono per $W$, per ottenere l'indice della lista dove inserire il punto:
+\begin{gather*}
+    p_i\in L_{\lfloor x(p_i)\rfloor,\lfloor y(p_i)\rfloor}
+\end{gather*}
+Si può usare un array \verb|A[i][j]| per indicizzare le liste $L_{i,j}$. Data questa struttura dati, per rispondere alle interrogazione, poiché l'interrogazione consiste in un rettangolo, si può guardare solamente all'interno delle sezioni intercettate dal rettangolo. 
+Questa struttura dati occupa $O(M^2+n)$, oltre agli $n$ punti deve contenere la matrice di supporto $M^2$, anche se bisognerebbe considerare anche un fattore logaritmico.
+In media sono presenti $n/M^2$ punti in ogni sezione, per cui avrà un tempo di accesso alla singola sezione di $O(1+n/M^2)$.
+Il tempo e lo spazio dipendono dal parametro $M$, quindi si vuole determinare un valore per avere un tempo ed uno spazio migliore contemporaneamente. Questo valore è $\sqrt{n}$, per avere un costo per lo spazio di $O(n+n)$, ed in tempo costante $O(1+1)$. 
+Tuttavia, questa struttura dati è efficiente quando è uniformemente distribuita, ma i dati provenienti dal mondo reale sono divisi in cluster, ed è possibile che in una singola sezione sia presente cluster, essenzialmente effettuando una ricerca esaustiva.
+
+Si vogliono realizzare strutture dati di supporto per rispondere in tempo migliore di lineare a questo tipo di interrogazioni, inoltre si vuole avere strutture dati che mantengono la località dei dati.
+Si vogliono usare solamente strutture dati statiche, anche poiché è semplice implementare funzioni di inserimento o eliminazione di elementi.
+
+Si considera un insieme di punti in $\mathbb{R}$, quindi i punti sono distribuiti su una linea e la ricerca ortogonale rappresenta un intervallo. Si può realizzare un albero bilanciato binario di ricerca in $O(n)$, scorrendo tutti gli elementi, potendo rispondere a successive interrogazioni ortogonali in $O(\log n)$.
+% Recap ABR
+I punti del dataset sono memorizzati nelle foglie dell'albero, e dentro i nodi si memorizzano i valori per guidare la ricerca. Per rispondere all'interrogazione bisogna determinare dove si trovano le foglie corrispondenti ai limiti dell'intervallo di ricerca, questa ricerca si effettua su due percorsi a sinistra ed a destra. Questo restituisce le foglie del left path e del right path, ma deve controllare per il left path la parte destra, analogamente per il right path la parte sinistra.
+
 \end{document}
