@@ -183,7 +183,7 @@ Un interrogazione differente è la CP, \textit{Closest Pari}, che produce una co
 Si potrebbe dividere l'insieme di punti in una griglia, assegnando i punti interni ad una di queste griglie ad un worker. Se due punti sono stati separati, allora si trovano su celle adiacenti, quindi è sufficiente comunicare con le sezioni vicine per determinare se si è spezzata la coppia di a distanza minima. Tuttavia, quest'assegnazione non considera la memoria di ogni worker, poiché si assegnano i punti senza considerare la loro distribuzione nello spazio, solamente se i punti sono uniformemente distribuiti nello spazio è possibile utilizzare quest'approccio.
 Un altro approccio consiste nella sezionare lo spazio, mantenendo una certa sovrapposizione tra le varie sezioni, questa è possibile se è data una qualche conoscenza sul dataset, avendo una stima della distanza minima, impostando la sovrapposizione a distanza maggiore. Questa suddivisione non di facile distribuzione. Tuttavia, questo approccio richiede sia una distribuzione uniforme dei punti nel dataset, sia una stima sulla distanza minima tra due punti.
 
-\subsection{Orthogonal Ragne Search}
+\subsection{Orthogonal Range Search}
 
 Nella ricerca ortogonale, si possono realizzare strutture dati di sostegno, indipendenti dalla posizione dei punti, una possibile è basata sulla suddivisione in una griglia dei punti, assumendo che ci sia un punto con la coordinata $x$ e $y$ pari a zero, per poter realizzare una griglia rispetto a questo punto origine. Si può determinare un parametro $M$, il massimo tra la larghezza e l'altezza del dataset, considerando un dataset in $\mathbb{R}^2$ per semplicità. Questa larghezza viene usata per determinare la larghezza di ognuna delle sezioni:
 \begin{gather*}
@@ -206,5 +206,157 @@ Si vogliono usare solamente strutture dati statiche, anche poiché è semplice i
 Si considera un insieme di punti in $\mathbb{R}$, quindi i punti sono distribuiti su una linea e la ricerca ortogonale rappresenta un intervallo. Si può realizzare un albero bilanciato binario di ricerca in $O(n)$, scorrendo tutti gli elementi, potendo rispondere a successive interrogazioni ortogonali in $O(\log n)$.
 % Recap ABR
 I punti del dataset sono memorizzati nelle foglie dell'albero, e dentro i nodi si memorizzano i valori per guidare la ricerca. Per rispondere all'interrogazione bisogna determinare dove si trovano le foglie corrispondenti ai limiti dell'intervallo di ricerca, questa ricerca si effettua su due percorsi a sinistra ed a destra. Questo restituisce le foglie del left path e del right path, ma deve controllare per il left path la parte destra, analogamente per il right path la parte sinistra.
+
+\subsection{kD-Trees}
+
+\subsubsection{Occupazione}
+
+\subsubsection{Costruzione}
+
+%% TODO add 29/9/26, 2/10/26
+
+\subsection{Range-Trees}
+
+Per i kD-trees l'occupazione in memoria unidimensionale è lineare, mentre i range trees crescono in termini polilogaritmici:
+%% TODO add table
+% \begin{center}
+%     \begin{table}[c|c|c|]
+        
+%     \end{table}
+% \end{center}
+
+Rispetto ai kD-trees ha dei tempi di risposta più veloci, ma un tempo di costruzione e spazio di memoria maggiori. Per questa struttura dati si introdurrà la tecnica per abbassare di uno la dipendenza dimensionale.
+% Un ulteriore miglioramento dovuto a Chazelle porta la dimensione in %% TODO
+
+Da un lato i kD-trees utilizzano una sola struttura alberiforme, mentre nei range trees ci sono più alberi. Mentre i kD-trees utilizzano un solo livello, i range-trees sono strutture dati multi-livello, utilizzando più strutture dati. Si assume che i punti siano in posizione generale, ovvero nessun punto abbia la stessa coordinata $x$ o $y$. 
+
+Si effettuano alcune osservazioni sugli 1D-trees, e da questi si arriva ai range-trees. All'interno dei path si determinano in canonical trees, i sotto-alberi sul percorso per individuare l'intervallo.
+
+%% TODO add img canonical trees
+
+Si individua il primo vertice $v_{split}$ su cui i percorsi si separano, e si considera la radice del sotto-albero canonico, che comprende tutti i punti nell'intervallo.
+
+%% TODO add img canonical trees towards 2d
+
+Ora, si considera sembra un ABR, che contiene nelle foglie oltre alla coordinata $x$, anche la coordinata $y$ del punto corrispondente, rispetto ad un'interrogazione monodimensionale, si utilizzano gli alberi canonici nel path analogamente al caso precedente. Per un'interrogazione bidimensionale, questa struttura dati può restituire $\log n$ alberi contenenti i punti da restituire, rispondendo correttamente sulla prima coordinata ed arbitrariamente sulla seconda, creando un sovrainsieme della soluzione.
+
+Si considera un ABR bilanciato chiamato \textit{main tree} $\mathcal{T}$ sulla coordinata $x$ dei punti $P$. Si associa per ogni nodo interno o foglia $v$ di $\mathcal{T}$ una struttura dati associata $T_{assoc}(v)$ un'albero bilanciato di ricerca rispetto alla coordinata $y$, dei punti contenenti nel sottoalbero, per tutti i livelli di profondità fino alle foglie.
+
+%% TODO add img ABR towards range-tree
+
+Questo va interpretato come un albero principale sulla coordinata $x$, ed $N$ alberi secondari sulla coordinata $y$, associati ad ogni nodo $v$ dell'albero. In realtà le foglie non contengono un puntatore ad un altro albero, ma contengono direttamente il valore della coordinata $y$ del punto, mentre i nodi interni contengono un puntatore all'ABR associato.
+
+Questa struttura è scalabile su tante dimensioni, per un nodo generico $v$ del main tree sulla coordinata $x$, si ha un ABR $\mathcal{T}_{assoc}(v)$ associato sulla coordinata $y$, e per ogni nodo $\lambda$ di questo albero $\mathcal{T}_{assoc}(v)$ ha a sua volta associato un suo ABR $\mathcal{T}_{assoc}(\lambda)$ sulla prossima coordinata, così per tutte le $d$ dimensioni.
+
+%% TODO add img range-tree d dimensione
+
+\subsubsection{Occupazione}
+
+Questi alberelli esterni sono grandi quanto l'albero canonico, la dimensione della struttura associata è di ordine di quante foglie ha. In due dimensioni si hanno $n$ nodi, e bisogna aggiungere per ogni nodo $v$ un ABR contenente il numero di nodi del sotto-albero.
+
+
+Per molte strutture dati non si può realizzare una ricorrenza, quindi si utilizzano altre tecniche, anche se per i range-tree la ricorrenza è immediata. Si considera una foglia $p$, questa ha un unico percorso fino alla radice. Ogni punto del search path ha associato un sotto-albero, il punto $p$ è memorizzato solo nel main tree, ed in ogni albero associato ai nodi del percorso, di ordine $\Theta(\log n)$. Quindi per ogni nodo $n$, viene memorizzato $\Theta(\log n)$ volte in tutti i sotto-alberi, di conseguenza la complessità dell'intera struttura dati è di $\Theta(\log n)$.
+Alternativamente si considera per livello dell'albero, si considera uno stesso livello dell'albero, ciascun punto compare una volta sola su ognuna struttura associata, ogni livello pesa esattamente $O(n)$, contenendo esattamente gli stessi punti del sotto-albero, avendo l'albero $\log n$ livelli, l'occupazione dell'intera struttura è di $\Theta(n\log n)$
+
+
+Si determina ora l'occupazione in memoria di un range-tree $d$-dimensionale su $n$ punti, si considera la notazione $S_d(n)$ per l'occupazione di un range-tree $d$-dimensionale, tramite la seguente ricorrenza:
+\begin{gather*}
+    S_d(n)=\begin{cases}
+        O(n\log n)&d=2\\
+        O(n)+O(\log n)\cdot S_{d-1}(n)&d>2
+    \end{cases}
+\end{gather*}
+
+Su ogni livello di un range-tree $d$-dimensionale, si ha un puntatore ad un range-tree $d-1$-dimensionale, e per ognuno dei nodi di questo range-tree si ha un puntatore ad un range-tree $d-2$-dimensionale. Quando si arriva alla penultima struttura associativa si ha un range-tree bidimensionale, di cui è nota l'occupazione. Questo si risolve in $O(n\log^{d-1}n)$. 
+
+\subsubsection{Costruzione}
+
+Per costruire questi range-tree, si parte costruendo la struttura associata $\mathcal{T}_{assoc}$ sull'insieme di punti $P$. Se l'insieme contiene un solo punto $p$, si crea una foglia $v$ contenente $p$ e si associa $\mathcal{T}_{assoc}$ alla foglia $v$. Se sono presenti più di un punto si determina un elemento mediano $x_{\text{mid}}$, e si divide l'insieme in punti a coordinata maggiore e minore di $x_{\text{mid}}$ $P_{\text{left}}$ e $P_{\text{right}}$, si creano dei range-tree ricorsivamente su questi due sotto-insiemi, $v_{\text{left}}$ e $v_{\text{right}}$. Dati questi due range-tree si crea un nodo $v$ contenente $x_{\text{mid}}$, e si assegnano $v_{\text{left}}$ e $v_{\text{right}}$ come i figli sinistri e destri di $v$, inoltre si imposta $\mathcal{T}_{assoc}$ come la struttura associata di $v$. 
+
+La costruzione della struttura associata è di $O(n\log n)$, la ricerca del tempo mediano avviene in tempo lineare, ma per ogni ricorsione bisogna ricostruire un ABR associato. La complessità di costruzione è di $O(n\log^2n)$, per migliorare questo tempo si ordinano i punti prima di costruire il range-tree, in modo da costruire l'ABR associativo in tempo lineare, per un tempo complessivo di $O(n\log n)$.
+
+Supponendo di non poter dare in input all'algoritmo un insieme di dati ordinati rispetto alla coordinata $x$, non si crea l'albero associato all'inizio dell'algoritmo, invece durante il passaggio ricorsivo, l'albero associato $\mathcal{T}_{assoc}$ si crea unendo gli alberi associati dei suo figli $\mathcal{T}_{assoc}(v_{\text{left}})$ e $\mathcal{T}_{assoc}(v_{\text{right}})$, ordinati rispetto alla coordinata $y$, tramite il merge del merge-sort, in tempo lineare. Mentre nel caso base quando si arriva ad un singolo punto si crea oltre al nodo foglia $n$, anche l'ABR associato $\mathcal{T}_{assoc}(v)$, contenente solamente lo stesso punto $p$.
+
+Il tempo di costruzione pre-ordinando l'albero oppure usando l'approccio ricorsivo precedente è dato da:
+\begin{gather*}
+    T(n)=\begin{cases}
+        O(1)&n=1\\
+        2T\left(\displaystyle\frac{n}{2}\right)+O(n)&n>1
+    \end{cases}
+\end{gather*}
+Questo algoritmo è possibile solo su un albero bidimensionale, e ricorre sui punti dell'albero.
+
+
+Un range-tree $d$-dimensionale è un range-tree dove ad ogni nodo viene associato un range-tree $d-1$-dimensionale. Per ordine di $\log n$ volte bisogna costruire un range-tree sulla stessa quantità di punti, ma $d-1$:
+\begin{gather*}
+    T_d(n)=\begin{cases}
+        O(n\log n)&d=2\\
+        O(n\log n) + O(\log n)\cdot T_{d-1}(n)&d>2
+    \end{cases}
+\end{gather*}
+
+Questa procedura è ricorsiva, ma sulla dimensione $d$, non sul numero di punti $n$. Il tempo totale della costruzione è dato da $O(n\log^{d-1}n)$.
+
+\subsubsection{Interrogazione}
+
+Un'interrogazione su un range-tree $d$-dimensionale si realizza costruendo il left ed il right path, sulla coordinata $x$, per ogni nodo $U$ del left path a partire dal $v_{split}$, si guarda ai figli destri $rc(u)$ e si effettua un'interrogazione sulla struttura associata $\mathcal{T}_{assoc}(rc(u))$, prendendo tutti quelli interni all'intervallo di ricerca. Analogamente si effettua simmetricamente sul right path.
+
+L'interrogazione prende due valori reali per $x$ ed $y$ che delimitano l'intervallo ed un range-tree $T$. Si cerca il punto $v_{split}$, se è una foglia, si restituisce se è nell'intervallo considerato, altrimenti se è un qualche nodo interno dell'albero, si segue il search path sinistro, a partire dal figlio sinistro di $v\leftarrow lc(v_{split})$, effettuando un'interrogazione monodimensionale sull'albero associativo $\mathcal{T}_{assoc}(rc(v))$ sulla coordinata $y$, restituendo solo le foglie interne al suo intervallo, per ogni nodo $v$ di questo search path. A questo punto si effettua simmetricamente anche sul search path destro, partendo da $v\leftarrow rc(v_{split})$, per ogni nodo $u$ del search path interrogando gli alberi associati $\mathcal{T}_{assoc}(lc(u))$, restituendo i punti nell'intervallo $y$.
+Dato che l'informazione sulla coordinata $y$ è completamente esteriorizzata al main tree, quindi lo split si applica solamente sulla coordinata $x$.
+
+Il tempo di interrogazione complessivo $\mathcal{Q}_2(n)$ è dato dalla somma dei costi di interrogazioni monodimensionali su un albero associativo $\mathcal{Q}_1(n)$, questo tempo è dato dal numero di foglie $h_u$ restituite dalla struttura associativa $\mathcal{T}_{assoc}(lc/rc(u))$:
+\begin{gather*}
+    \mathcal{Q}_2(n)=O(log n)+\displaystyle\sum_{u\in v_{split}\to\mu,\mu'}\mathcal{Q}_1(n)=\sum_u O(h_u+\log n)=O(\sum_uh_u)+O(\sum_u\log n)
+\end{gather*}
+Il numero di foglie dei sotto-alberi sono nell'ordine del numero di foglie dell'albero $h$, mentre considerando la profondità dell'albero $\lambda=\log n$, la lunghezza dei due percorsi è nell'ordine di $2\lambda$:
+\begin{gather*}
+    \mathcal{Q}_2(n)=O(\overbrace{\sum_uh_u}^h)+O(\underbrace{\sum_u\log n}_{2\lambda\cdot\log n})=O(h+\log^2n)
+\end{gather*}
+
+Su $d$ dimensioni, il tempo di ricerca è nell'ordine di $O(\log^dn)$, considerando la ricorrenza:
+\begin{gather*}
+    \mathcal{Q}_d(n)=\begin{cases}
+        O(\log^2n)&d=2\\
+        O(\log n)+O(\log n)\cdot\mathcal{Q}_{d-1}(n)&d>2
+    \end{cases}
+\end{gather*}
+
+Alle strutture associative si può richiedere la risposta corretta su $d-1$ dimensioni, fino ad arrivare ad un range-tree bidimensionale.
+
+Confrontando i tempi con i kD-tree:
+\begin{center}
+    \begin{tabular}{c|c|c|}
+        & kD-tree & range-tree\\\hline
+        Occupazione & & $O(n\log^{d-1} n)$ \\
+        Costruzione & $O(n\log n)$ & $O(n\log^{d-1} n)$\\
+        Interrogazione & $O(d\log^{1-1/d}n+h)$ & $O(\log^{d} n+h)$
+    \end{tabular}
+\end{center}
+
+Su quattro dimensioni, sopra i 20 milioni di elementi è meglio utilizzare i range-trees rispetto ai kD-tree. I kD-tree sono ancora molto utili, dato che molti problemi sono a meno di 4 dimensioni, e meno di 20 milioni di punti, ma dipende comunque dalle applicazioni.
+
+Si può abbassare di uno il tempo di esecuzione da $O(\log^d n + h)$ a $O(\log^{d-1}n + h)$ usando il fractional-cascading.
+
+% * ---
+
+Sia per i kD-tree che i range-tree si è supposto non fossero presenti punti degeneri, quindi fosse possibile identificare l'elemento mediano. Ma essendo presenti elementi con la stessa coordinata $x$ o $y$, questa proprietà si perde. Serve che sussista una qualche relazione di ordine per poter dividere equamente in due insiemi questo insieme. Per effettuarlo si passa allo spazio dei numeri composti. 
+Ogni elemento di $C_{\mathbf{R}}$ è una coppia ordinata di numeri reali, il numero composito di $a,b\in\mathbb{R}$ è $a|b$. L'ordinamento in $C_{\mathbb{R}}$ è semplicemente l'ordinamento lessicografico:
+\begin{gather*}
+    a|b<a'|b'\iff a<a'\lor a=a'\land b<b'
+\end{gather*}
+
+Si crea un mapping $\phi:\mathbb{R}^2\to C_{\mathbb{R}}^2$:
+\begin{gather*}
+    \phi:p=(x,y)\rightarrow \hat{p}=(x|y,y|x)
+\end{gather*}
+Si applica questa trasformazione sull'insieme di punti $P$ per ottenere $\hat{P}$ su cui si creano i kD-tree o range-tree. Le coordinate così generate sono uniche. Si trasforma la query sull'intervallo $R$ in $\hat{R}$:
+\begin{gather*}
+    R=[x,x']\times[y,y']\\
+    \hat{R}=[x'|-\infty:x'|+\infty]\times[y|-\infty:y'|-\infty]
+\end{gather*}
+% * lemma p\in\mathbb{R}^2\iff \hat{p}\in C_{\mathbb{R}}^2
+Due punti possono avere la stessa coordinata in questo spazio $C_{\mathbb{R}^2}$ solamente se sono lo stesso punto in $\mathbb{R}^2$, non si hanno collisioni sulle due coordinate $C_{\mathbb{R}}^2$.
+
+Si possono semplicemente memorizzare i punti di partenza, e confrontarli nel mondo composito, senza memorizzare anche l'insieme di punti nello spazio composito.
 
 \end{document}
