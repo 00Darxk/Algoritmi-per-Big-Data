@@ -303,7 +303,7 @@ Un'interrogazione su un range-tree $d$-dimensionale si realizza costruendo il le
 
 L'interrogazione prende due valori reali per $x$ ed $y$ che delimitano l'intervallo ed un range-tree $T$. Si cerca il punto $v_{split}$, se è una foglia, si restituisce se è nell'intervallo considerato, altrimenti se è un qualche nodo interno dell'albero, si segue il search path sinistro, a partire dal figlio sinistro di $v\leftarrow lc(v_{split})$, effettuando un'interrogazione monodimensionale sull'albero associativo $\mathcal{T}_{assoc}(rc(v))$ sulla coordinata $y$, restituendo solo le foglie interne al suo intervallo, per ogni nodo $v$ di questo search path. A questo punto si effettua simmetricamente anche sul search path destro, partendo da $v\leftarrow rc(v_{split})$, per ogni nodo $u$ del search path interrogando gli alberi associati $\mathcal{T}_{assoc}(lc(u))$, restituendo i punti nell'intervallo $y$.
 Dato che l'informazione sulla coordinata $y$ è completamente esteriorizzata al main tree, quindi lo split si applica solamente sulla coordinata $x$.
-
+% si sostituisce ... con 1DRangeQuery
 Il tempo di interrogazione complessivo $\mathcal{Q}_2(n)$ è dato dalla somma dei costi di interrogazioni monodimensionali su un albero associativo $\mathcal{Q}_1(n)$, questo tempo è dato dal numero di foglie $h_u$ restituite dalla struttura associativa $\mathcal{T}_{assoc}(lc/rc(u))$:
 \begin{gather*}
     \mathcal{Q}_2(n)=O(log n)+\displaystyle\sum_{u\in v_{split}\to\mu,\mu'}\mathcal{Q}_1(n)=\sum_u O(h_u+\log n)=O(\sum_uh_u)+O(\sum_u\log n)
@@ -358,5 +358,47 @@ Si applica questa trasformazione sull'insieme di punti $P$ per ottenere $\hat{P}
 Due punti possono avere la stessa coordinata in questo spazio $C_{\mathbb{R}^2}$ solamente se sono lo stesso punto in $\mathbb{R}^2$, non si hanno collisioni sulle due coordinate $C_{\mathbb{R}}^2$.
 
 Si possono semplicemente memorizzare i punti di partenza, e confrontarli nel mondo composito, senza memorizzare anche l'insieme di punti nello spazio composito.
+
+\subsection{Fractional Cascading}
+
+Chazelle, che si occupa di computational geometry, e Guibas, che ha creato gli alberi rosso neri, hanno creato questa tecnica. Si introduce questa tecnica in modo completamente astratto, e poi si applica sui range trees.
+
+Dati degli insiemi $B_r\subseteq\cdots\subseteq B_1\subseteq A_1\subseteq\mathbb{R}$, ordinati, in ordine crescente: $B_i[1,\cdots,m_i],A[1,\cdots,n]$. 
+Si vuole rispondere a delle interrogazioni su questi array, tali che se si richiede un range monodimensionale si possono restituire tutti i valori in questo multi insieme $\mathcal{U}=A\cup\bigcup_{i}^rB_i$, in un tempo $O(h+r+\log n)$, dove $h$ è la dimensione dell'intervallo nel multiset $h=|[x:x']\cap\mathcal{U}|$.
+
+Per rispondere ad un'interrogazione su questi array, si considera che tutti gli array $B_i$ sottostanti contengono tutti elementi compresi una sola volta su $A$, quindi si potrebbe cercare solamente su $A$ e creare un altro array per memorizzare le occorrenze multiple sugli altri array. Questo è migliore del tempo richiesto, dato che è sufficiente realizzare una ricerca binaria su $A$ e memorizzare le multiple occorrenze.
+
+% TODO img array
+
+Per rappresentare meglio questo problema si considerano gli elementi memorizzati negli array delle chiavi ad oggetti, per cui è necessario andare a toccare tutti gli elementi differenti. Un approccio naive consiste nel effettuare una ricerca binaria su tutti gli array, questo viene calcolato in tempo $O(h+r\cdot\log n)$.
+Per risolvere questo problema si utilizzano $n\log m_1+\sum_{i=1}^{r-1}m_i\log m_{i+1}$ bit aggiuntivi di spazio, per poter puntare da una struttura alla successiva. Per tutti gli elementi del primo array $n$, bisogna memorizzare un puntatore al secondo array $\log m_1$, e così per ogni altro sotto-array $B_j$. 
+Quando si guarda un elemento $a$ dell'array $A$, il puntatore va verso il prossimo array all'elemento in quell'array che ha un valore dentro il più piccolo valore maggiore o uguale a $a$.
+
+%% TODO add img array w/ pointers
+
+L'algoritmo quindi ricerca l'elemento più piccolo $x_a$ nel range $[x:x']$ con una ricerca binaria su $A$, scorrendo l'array fino a trovare tutti i valori minori di $x'$. A questo punto si segue il puntatore da $x_a\in A$ a $x_b\in B_1$, e si scansiona l'array $B_1$ per l'intervallo. Si ripetono questi passaggi per ogni $B_j$, fino a raggiungere $B_r$.
+
+Si effettua una soa ricerca binaria su $A$, ed il tempo aggiuntivo per restituire i punti in $B_1\cap[x:x']$ è nell'ordine $O(1+|B_1\cap |[x:x'])$.
+
+Questa tecnica si vuole applicare su range trees per renderli \textit{Layered Range Trees}
+
+\subsubsection{Layered Range Trees}
+
+In un range tree i sottoinsiemi canonici dei figli di un nodo $P(v)$, $P(lc(v))$ e $P(rc(v))$ sono per definizione sottoinsiemi di $P(v)$. Questa è una condizione simile alla condizione base, per cui si può usare questa condizione per abbassare la complessità delle query bidimensionali da $O(h+\log^2n)$ a $O(h+\log n)$, questo è sufficiente ad abbassare la complessità per le query $d$-dimensionali, dato che si diminuisce la complessità del caso base.
+
+Un layered range trees parte sempre da un albero principale $\mathcal{T}$, e si introduce per ogni nodo interno un array ordinato rispetto alla coordinata $y$ dei punti dell'albero radicato in $v$, $A(v)$, analogo di $\mathcal{T}_{assoc}(v)$. Queste strutture ordinate sono collegate da un livello al successivo con puntatori al primo valore maggiore uguale dell'elemento che viene puntato da $A(v)$ a $A(lc(v))$ e $A(rc(v))$. Quindi ogni array ha due puntatori per ogni elemento memorizzato.
+
+
+Per effettuare la ricerca in modo più efficiente, si ricerca nell'albero principale l'intervallo $[x:x']$, individuando gli alberi canonici in tempo logaritmico. A questo punto si cerca nell'array $A(v_{split})$ il più piccolo elemento compreso nell'intervallo $[y:y']$, in tempo logaritmico. A questo punto si seguono i puntatori prendendo lo stesso tra sinistra e destra seguendo il left path, seguendo i puntatori, raggiungendo un array di valori più piccoli o uguali. Allo stesso modo si segue il right path, incontrando per ogni sottoalbero canonico array di elementi nell'intervallo $x$, ed è sufficiente scorrere l'array e restituire i punti fino a quando sono presenti nell'intervallo $[y:y']$.
+
+Per effettuare un'interrogazione bidimensionale, bisogna cercare il $v_{split}$ in tempo logaritmico, e si deve interrogare la struttura ausiliaria in tempo $h+O(\log n)$, si quindi un caso base per interrogazioni $d$-dimensionali:
+\begin{gather*}
+    \mathcal{Q}_d(n)=\begin{cases}
+        O(\log n) & d=2\\
+        O(\log n)+O(\log n)\cdot\mathcal{Q}_{d-1}(n)&d>2
+    \end{cases}
+\end{gather*}
+
+Questo permette di rispondere ad interrogazioni ortogonali in $\mathbb{R}^d$ in tempo $O(h+\log^{d-1}n)$, dove $h$ sono i punti restituiti.
 
 \end{document}
