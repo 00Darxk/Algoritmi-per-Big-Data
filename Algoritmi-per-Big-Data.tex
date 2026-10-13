@@ -401,4 +401,81 @@ Per effettuare un'interrogazione bidimensionale, bisogna cercare il $v_{split}$ 
 
 Questo permette di rispondere ad interrogazioni ortogonali in $\mathbb{R}^d$ in tempo $O(h+\log^{d-1}n)$, dove $h$ sono i punti restituiti.
 
+\clearpage
+
+\section{Similarity Detection}
+
+%% TODO 13/10/26
+
+\subsection{Simplex Range Searching}
+
+%% TODO (add img)+
+
+Se la linea $\ell$ non interseca il convex hull, non può intersecare niente che si trova al suo interno, essendo un'oggetto convesso. 
+Tagliando il convex hull $CH(P)$ con una linea $\ell$ si ottengono due oggetti convessi $C'$ e $C''$, che partizionano $P$. Poiché questa poligonale è connessa, ci deve essere qualche segmento che porta da $C'$ a $C''$, quindi ci deve essere qualche segmento che interseca la linea $\ell$. 
+
+Se la linea interseca l'involucro convesso, allora necessariamente interseca anche il path poligonale.
+
+Un caso è estremo avviene quando la linea attraversa un vertice, ma è ancora vero che l'intersezione è presente, è solo degenere sul solo vertice del convex hull. 
+
+
+Si vuole progettare un algoritmo ricorsivo, si dividono in due i punti $P$, prendendo i due sotto-percorsi formati da $\lfloor n/2\rfloor$ vertici, $F(P)$ o $S(P)$.
+Ci sono due casi per la linea $\ell$, può intersecare o entrambi i convex hull, o solamente uno dei due convex hull $CH(F(P))$ o $CH(S(P))$, è sufficiente analizzare l'unico convex hull che viene intersecato dalla linea.
+
+
+Per restituire i segmenti di una poligonale intersecati da una linea di interrogazione. L'algoritmo prende la poligonale $P$ e la linea interrogazione $\ell$.
+nell'interrogazione dei $kD$-trees si parte dall'assunzione che l'intero piano interseca la regione padre, mentre qui la poligonale è all'interno di una zona convessa, mentre la è posizionata arbitrariamente, quindi non si può partire automaticamente dall'assunzione che la linea interseca la poligonale.
+
+Si imposta il caso base $|P|=1$, se la poligonale è composta da un unico segmento, si verifica se la linea $\ell$ interseca questo unico segmento $\ell\cap P$, in tempo costante, restituendo l'unico segmento o l'insieme vuoto. 
+Altrimenti si verifica se la linea $\ell$ interseca il convex hull di $P$: $CH(P)$, se non taglia la poligonale, per il lemma precedente non può intersecare alcun segmento, per cui viene restituito l'insieme nullo, se invece lo interseca si invoca la ricorsione sulla prima parte e la seconda parte della poligonale $F(P),S(P)$, e si restituisce l'unione dei due risultati $F\cup S$.
+Quando si invoca la ricorsione non è noto se il primo insieme o il secondo sono vuoti.
+
+
+La parte costosa dell'algoritmo è nel determinare l'intersezione con $\ell$, ma nell'assunzione che il convex hull è noto, ci vuole tempo logaritmico nella dimensione del convex hull, $O(\log m)$. Per decidere se ricorrere verifica se la linea interseca il convex hull, allora ricorre sui due figli, su un albero di ricorsione, avendo già i convex hull di tutti i possibili poligoni su cui si può ricorrere. Anche nell'assunzione in cui si restituisce un solo segmento, bisogna scendere ogni volta su un istanza di dimensione $n/2$ poi $n/4$, etc. Quindi il costo totale di queste ricorsioni è dato da:
+\begin{gather*}
+    \Omega\left(\sum_{i}\log\frac{n}{2^i}\right)=\Omega(\log^2n)
+\end{gather*}
+
+L'algoritmo non rispetta i limiti richiesti di $O(n)$. Il calcolo della sommatoria è il seguente:
+\begin{gather*}
+    \displaystyle\sum_{i=0}^{\lfloor\log_2n\rfloor}\log\frac{n}{2^i}=\displaystyle\sum_{i=0}^{\lfloor\log_2n\rfloor}\log n-i\log 2=\displaystyle\sum_{i=0}^{\lfloor\log_2n\rfloor}\log n -i
+\end{gather*}
+Si restituisce $k=\lfloor\log_2n\rfloor$ per semplicità, e rimane la somma dei primi $k$ numeri naturali, di formula nota:
+\begin{gather*}
+    \displaystyle\sum_{i=0}^k\log n - i= (k+1)\log n-\sum_{i=0}^k=(k+1)\log n -\frac{k(k+1)}{2}
+\end{gather*}
+Dato che $k\geq\lfloor\log_2n\rfloor$:
+\begin{gather*}
+    (k+1)\log n-\frac{k(k+1)}{2}\geq \log^2n-\frac{\log^2n}{2}=\frac{1}{2}\log^2n
+\end{gather*}
+
+Quindi il lower bound di questo algoritmo è $\Omega(\log^2n)$. Si vuole applicare il fractional cascading per migliorare questo tempo, pre-processando i dati. Si realizza un albero, dove la radice contiene il convex hull di $P$, sui figli sinistri e destri i convex hull di $F$ e $S$, ricorsivamente si spezzando queste poligonali inserendo i convex hull nei suoi figli. Nelle foglie sono contenuti i singoli archi, dato che il convex hull di un segmento è il segmento stesso.
+
+Si realizza con un algoritmo ricorsivo molto semplice, simile all'algoritmo precedente, ma la ricorsione va vista verso il basso, quindi serve un modo per prendere i convex hull del path destro e sinistro e fonderli ottenendo il convex hull del padre. Ci sono molti algoritmi per fondere due convex hull, sono tutti molto complicati tranne l'algoritmo Andrew's scan. 
+%% TODO add img \mathacl{T}
+Questo albero binario $\mathcal{T}$ contiene nei suoi nodi ha i path associati a ciascuna decomposizione, e nelle foglie i segmenti della poligonale $e_i$, contenente il segmento stesso nella poligonale. L'ordine delle foglie è esattamente l'ordine dei segmenti della poligonale, dato che viene realizzata spezzando il path a metà, quindi le foglie vengono esattamente ordinate come i path del percorso poligonale.
+
+
+\begin{quotation}
+    Dato un insieme di punti $P=(p_0,\cdots p_{n-1})$, e $Q=(q_0,\cdots,q_{m-1})$, vertici di due oggetti convessi, in ordine anti-orario, con $n$ ed $m$ vertici rispettivamente, il convex hull realizzato dall'unione di questi due oggetti $P\cup Q$, si può ottenere in tempo lineare rispetto alla dimensione di questi insiemi di punti $O(n+m)$. 
+    %% TODO add img convex hulls
+    L'algoritmo divide in due i convex hull, prendendo le due upper chain. Un upper chain è una catena che si vede da sopra, il percorso che va dal punto più a sinistra al punto più a destra; analogamente si ottengono le due lower chains. A questo punto si vogliono fondere le due catene superiori, per estrarre solamente l'upper convex hull dell'oggetto rimanente, analogamente si applica per le lower chains.
+    %% TODO add img convex hulls lower/upper chains
+    Il convex hull delle upper chains è esattamente l'upper chain del convex hull di $P\cup Q$. Calcolando l'upper convex hull dell'unione delle due catene superiori si calcola l'upper convex hull dell'unione: $UH(P\cup Q)=UH(UH(P)\cup UH(Q))$, analogamente per gli inferiori.
+
+    L'algoritmo Andrew's scan si usa per calcolare l'unione tra questi due $UH(P)$, $UH(Q)$.
+    %% TODO add img UH(P,Q)
+    Restituisce l'upper hull dell'unione dei punti, esprimendoli in ordine lessicografico: $(x,y)\prec(x',y')\iff x< x'\lor (x=x'\land y<y')$. Si considera uno stack che memorizza il percorso parziale dell'upper hull. Dopo aver processato i punti $a_1,\cdots,a_i$, lo stack $H$ è il lower hull di $\{a_1\cdots,a_i\}$. 
+    Iterando sui punti, se l'angolo formato dal segmento aggiungendo questo punto $a_j$ è minore o uguale di $180^\circ$ si aggiunge allo stack, se invece è maggiore di $180^\circ$, si rimuove dallo stack. L'invariante è di avere nello stack sempre quando si processa un punto $a_i$, tutti i precedenti formato il $LH(a_1,\cdots,a_{i-1})$.
+    %% TODO add img algoritmo
+    Il lower convex hull si calcola scorrendo i punti in ordine lessicografico inverso, applicando lo stesso ragionamento. A parte dei punti degli estremi, tutti gli altri punti sono solamente nell'upper o nel lower convex hull.
+\end{quotation}
+
+
+Dato un poligono convesso $C$, si prende un punto $c_i$ e si prende un segmento $\overline{c_ic_{i+1}}$ e si considera l'angolo $\alpha\in[0,2\pi)$, dal raggio orizzontale destro a partire da $c_i$ ed il segmento $\overline{c_ic_{i+1}}$. A partire dal vertice più in alto, scorrendo in senso orario i punti questi angoli sono monotoni crescenti, questa sequenza di angolo si chiama slope sequence.
+
+%% TODO add img slope sequence
+
+La slope sequence ha la caratteristica di essere unica, corrisponde alla permutazione dei vertici. Si utilizza la monotonia di questa sequenza per poter effettuare una ricerca binaria ed applicare il fractional cascading. 
+
 \end{document}
