@@ -401,13 +401,18 @@ Per effettuare un'interrogazione bidimensionale, bisogna cercare il $v_{split}$ 
 
 Questo permette di rispondere ad interrogazioni ortogonali in $\mathbb{R}^d$ in tempo $O(h+\log^{d-1}n)$, dove $h$ sono i punti restituiti.
 
-\clearpage
+\subsection{Intersezione Geometrica}
 
-\section{Similarity Detection}
+Il problema dell'intersezione geometrica è molto importante nella geometrica computazionale, viene usato in robotica in \textit{collision detection} e \textit{avoidance}, in computer graphics per il \textit{ray shooting}, nei sistemi geografici di informazione, per sovrapporre due divisioni, come una rete stradale, etc.; e nella modellazione di solidi complessi.
 
-%% TODO 13/10/26
 
-\subsection{Simplex Range Searching}
+Data una spezzata poligonale $P$, un insieme di segmenti aperti, si vuole pre-processare in una struttura dati che, data una qualsiasi interrogazione rappresentata da una linea $\ell$, permette di restituire in modo efficiente l'intersezione tra $P$ e $\ell$.
+
+L'approccio immediato consiste nel verificare per ogni segmento di $P$ se questo interseca la linea, ma richiede tempo lineare nello spazio e nel tempo $O(n)$, dove $n$ è la lunghezza di $P$.
+
+Si vuole ottenere un costo di $O(f(n)+h)$, dove $f(n)=o(n)$ ed $h$ è il numero di intersezioni rilevate. Applicando il fractional cascading è possibile sviluppare una tecnica per diminuire il costo fino a $O((h+1)\log\lceil n/(h+1)\rceil)$, se $h$ è una costante piccola questo tempo di interrogazione diventa pari ad una ricerca binaria, se $h\in\Omega(n)$, il tempo è $O(h)$, ed è ottimale, per valori intermedi invece la scoperta di ogni nuovo segmento determina una ricerca binaria.
+
+Invece di verificare se la spezzata interseca la linea, è equivalente a verificare se il convex hull, che racchiude la spezzata interseca la linea $\ell$.
 
 %% TODO (add img)+
 
@@ -476,6 +481,58 @@ Dato un poligono convesso $C$, si prende un punto $c_i$ e si prende un segmento 
 
 %% TODO add img slope sequence
 
-La slope sequence ha la caratteristica di essere unica, corrisponde alla permutazione dei vertici. Si utilizza la monotonia di questa sequenza per poter effettuare una ricerca binaria ed applicare il fractional cascading. 
+La slope sequence è unica, gli angoli non cambiano, esiste una permutazione di vertici, per cui la slope sequence è monotona crescente. Si utilizza la monotonia di questa sequenza per poter effettuare una ricerca binaria ed applicare il fractional cascading. 
+
+Per verificare l'intersezione si considerano le due linee tangenti al convex hull parallele alla linea $\ell$. Se questa linea è tra le due linee parallele, allora deve necessariamente intersecare il il convex hull.
+
+%% TODO add img
+
+Se fossero note le equazioni delle due tangenti $\ell', \ell''$, sarebbe efficiente determinare se $\ell$ è compresa tra queste due. Queste equazioni si determinano facilmente utilizzando la slope sequence. Si considerano due slope notevoli $s'$ e $s''$, ottenuti percorrendo le due linee $\ell'$ e $\ell''$, in due versi, dove la slope si ottiene come l'angolo di questo verso sulla linea.
+
+%% TODO add img
+
+Questi due oggetti sono importanti, poiché se è noto dove si trovano nella slope sequence $s'$ e $s''$, si può calcolare in $O(1)$ se $\ell$ interseca il poligono $C$.
+
+Su ognuno dei vertici del poligono si considera la parallela ad $\ell$ in una delle due direzioni. 
+Si scorre la slope sequence, fino a quando non si arriva ad un vertice il cui angolo interseca questa direzione, questo punto corrisponde ad uno dei due punti di tangenza con $\ell'$, e l'angolo con questa direzione corrisponde a $s'$. 
+
+Analogamente per l'altra direzione, si può individuare l'altro punto di tangenza con $\ell''$, e l'angolo $s''$. I coefficienti angolari di $\ell'$ e $\ell''$ sono noti, essendo gli stessi di $\ell$, e dati i vertici, punti di tangenza, si possono determinare le equazioni delle due rette parallele $\ell'$ e $\ell''$. Date queste due equazioni si può calcolare in tempo costante se la retta $\ell$ interseca il poligono $C$.
+Per individuare i due punti di tangenza si effettuano due ricerche binarie, essendo la slope sequence monotona crescente.
+
+
+A questo punto si vuole applicare il fractional cascading, si crea una albero $\mathcal{T}$, dove ogni nodo $\mu$ è associato ad un percorso $P_{\mu}$, contenente il convex hull di $P_{\mu}$ $C_{\mu}$. Inoltre, si associa a questo nodo un array ordinato $A_\mu$ di tutte le slope che compaiono in tutti i convex hull nel sotto-albero radicato su $\mu$. Inoltre, contiene un array $B_\mu$ contenente la slope sequence di $C_\mu$.
+
+%% TODO add img \mathcal{T} w/ convex hulls and slope sequence arrays
+
+Ciascuno dei nodi $\mu$ contiene due array $A_\mu$ e $B_\mu$. Inoltre, ogni array $A_\mu$, ha tre puntatori, uno che punta alla sua slope sequence $B_\mu$, tra le slope del sottoalbero sinistro $A_{LC(\mu)}$ e destro $A_{RC(\mu)}$, qual è l'elemento più piccolo, maggiore o uguale, dell'elemento puntato, per ogni elemento dell'array.
+
+%% TODO add img \mathcal{T} w/ convex hulls and slope sequence arrays and pointers
+
+Ciascuna slope compare al più $\log n$ volte, per cui tutte questi array pesano $n\log n$, ogni livello pesa ordini di $n$, analogamente ad i layered trees.
+
+
+Sulla radice si effettua la ricerca binaria sull'array $A_\mu$ e per scoprire dove si trovano sulla slope sequence si segue il puntatore su dove si trovano nella sua slope sequence $B_\mu$. Questa ricerca binaria avviene solo sulla radice, per ogni altra verifica, si seguono i puntatori per gli array dei suoi figli $A_{LC(\mu)}$ e $A_{RC(\mu)}$, arrivando sul punto corretto della slope sequence dei poligoni figli.
+
+L'array alla radice contiene tutte le slope, su tutti i livelli, avendo $\log n$ livelli, tutti questi contribuiscono con le loro slope, avendo $n\log n$ slope in totale, in una ricerca di tempo $O(\log(n\log n))=O(\log n)$.
+
+Il costo dell'interrogazione è di costo $O(\log n)$ per l'interrogazione iniziale, più quanto dell'albero $\mathcal{T}$ viene visitato, in tempo costante.
+Si determina la porzione dell'albero che si va ad esplorare. Dato una albero binario perfettamente bilanciato, con $n$ foglie, e considerando un sotto-albero $\mathcal{S}$, contenente $h$ foglie, ed i percorsi verso la radice. Queste sono le $h$ foglie a cui la ricorsione arriva durante la ricerca.
+Si vuole scoprire quant'è grande quest'oggetto sapendo solamente contiene $h$ foglie. Il sotto-albero può essere al più:
+\begin{equation}
+    |S|\leq h(\lceil\log n\rceil-\lfloor\log h\rfloor)+2h-1
+\end{equation}
+
+Se l'albero $\mathcal{S}$ ha $h$ foglie, allora i nodi di branching sono $h-1$, necessari per andare a spezzare i percorsi fino a raggiungere tutte le foglie. Nella condizione peggiore, per massimizzare la dimensione di $\mathcal{S}$, i nodi di branching sono più alti possibili, arrivando alle $h$ foglie con percorsi lunghi, fino a profondità $\lceil\log h\rceil$.
+
+Quindi il numero dei nodi rimanenti consiste nella lunghezza dei percorsi fino alle foglie, $\lceil\log n\rceil-\lfloor\log h\rfloor$, l'altezza dell'albero, meno la profondità dei branching node. Questo per ognuna delle $h$ foglie: $h\cdot(\lceil\log n\rceil-\lfloor\log h\rfloor)$. 
+
+Data la dimensione dei nodi visitati, la complessità diventa:
+\begin{gather*}
+    O(\log n + \mathcal{S})\leq O(\log n + h(\lceil\log n\rceil-\lfloor\log h\rfloor)+2h-1)\\
+    h(\lceil\log n\rceil-\lfloor\log h\rfloor)+2h-1 < h(\lceil\log n\rceil-\lfloor\log h\rfloor + \log4)\in O(h\log\lceil n/h+1\rceil)
+\end{gather*}
+
+Il fattore $h$ moltiplicativo diventa $h+1$ per considerare la prima ricerca binaria alla radice. 
+
 
 \end{document}
