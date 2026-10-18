@@ -161,9 +161,6 @@ Coppie comuni per il tempo degli algoritmi sono $\mathcal{O}_d(n\log^dn)$ per il
 Una volta che le interrogazioni delle singole macchine sono concluse, la ricomposizione è semplice quando la decomposizione non è vincolata alla posizione dei punti nello spazio. Alcuni problemi sono P-hard in due dimensioni e NP-hard su dimensioni più elevate, Richard Bellman ha coniato il termine \textit{curse of dimensionality}, la caratteristica dei problemi di diventare molto più difficili da risolvere all'aumentare del numero delle dimensioni.
 Coprire $\mathbb{R}^2$ con $k$ semi-piani in un dato insieme è in PTIME, passando a $\mathbb{R}^3$, con $k$ semi-spazi il problema diventa NP-hard. Altri problemi diventano meno efficienti all'aumentare delle dimensioni, il problema della separabilità lineare consiste nel dividere due insiemi di punti in $\mathbb{R}^n$, con un iperpiano. Per $d\in\{2,3\}$ si può calcolare in $O(n\log n)$, mentre per maggiori dimensioni lo stesso problema è noto per $O(n^{\lfloor d/2\rfloor})$, questo è un problema principale nella classificazione dei dataset.
 
-\subsection{}
-
-% -- cope w/ CoD
 
 Molte applicazioni importanti, partendo dal mondo reale, rimangono in $\mathbb{R}^3$, oppure si può proiettare l'insieme su dimensioni inferiori per effettuare le interrogazioni rilevanti. Oppure si possono utilizzare tecniche di riduzione di dimensionalità, analizzando i componenti principali o con il lemma di Johnson-Lindenstrauss, per cui distanze euclidee possono essere mantenute. 
 Considerando $P=\{p_i\}\subset\mathbb{R}^d$ e $0<\epsilon<0$. Allora per ogni $n>8\log N/\epsilon^2$, esiste un mapping tra $f:\mathbb{R}^d\to\mathbb{R}^n$, tale che per ogni punti $p_i,p_j\in P$:
@@ -176,16 +173,16 @@ Si può abbassare il numero di dimensioni in modo logaritmico rispetto al numero
 Interrogazioni ortogonali possono essere suddivise su più worker facilmente, essendo indipendenti dalla geometria, potendo distribuire ad ogni worker il numero di punti che è in grado di gestire. Ogni worker risponde alla stessa interrogazione, sul sotto-insieme di punti attribuiti, semplicemente unendo le risposte parziali. Analogamente per la ricerca su simplesso, essendo geometricamente indipendente.
 
 Per la NNS, si possono assegnare i punti arbitrariamente ad i worker, dovendo però modificare la funzione di fusione finale, prendendo l'ottimo tra tutte le soluzioni parziali. Assumendo che i worker siano pochi, il minimo tra tutti i punti individuati $q_i=\text{NNS}(P_i,p)$, $q=\min_{q\{p_i\}} d(p,q)$. 
-Il NNS restituisce un elemento, ma potrebbero essere presenti più punti ottimi...
+Il NNS restituisce un elemento, ma potrebbero essere presenti più punti ottimi... %% TODO
 
 
-Un interrogazione differente è la CP, \textit{Closest Pari}, che produce una coppia di distanza minima all'interno del dataset. Non si possono distribuire i punti alle macchine arbitrariamente, poiché la soluzione dipende dalla posizione relativa tra i punti nello spazio. Si potrebbe spezzare una coppia di punti a distanza minima, assegnando i punti a due worker diversi.
+Un interrogazione differente è la CP, \textit{Closest Pair}, che produce una coppia di distanza minima all'interno del dataset. Non si possono distribuire i punti alle macchine arbitrariamente, poiché la soluzione dipende dalla posizione relativa tra i punti nello spazio. Si potrebbe spezzare una coppia di punti a distanza minima, assegnando i punti a due worker diversi.
 Si potrebbe dividere l'insieme di punti in una griglia, assegnando i punti interni ad una di queste griglie ad un worker. Se due punti sono stati separati, allora si trovano su celle adiacenti, quindi è sufficiente comunicare con le sezioni vicine per determinare se si è spezzata la coppia di a distanza minima. Tuttavia, quest'assegnazione non considera la memoria di ogni worker, poiché si assegnano i punti senza considerare la loro distribuzione nello spazio, solamente se i punti sono uniformemente distribuiti nello spazio è possibile utilizzare quest'approccio.
-Un altro approccio consiste nella sezionare lo spazio, mantenendo una certa sovrapposizione tra le varie sezioni, questa è possibile se è data una qualche conoscenza sul dataset, avendo una stima della distanza minima, impostando la sovrapposizione a distanza maggiore. Questa suddivisione non di facile distribuzione. Tuttavia, questo approccio richiede sia una distribuzione uniforme dei punti nel dataset, sia una stima sulla distanza minima tra due punti.
+Un altro approccio consiste nella sezionare lo spazio, mantenendo una certa sovrapposizione tra le varie sezioni, questa è possibile se è data una qualche conoscenza sul dataset, avendo una stima della distanza minima, impostando la sovrapposizione a distanza maggiore. Questa suddivisione non è di facile distribuzione: richiede sia una distribuzione uniforme dei punti nel dataset, sia una stima sulla distanza minima tra due punti.
 
 \subsection{Orthogonal Range Search}
 
-Nella ricerca ortogonale, si possono realizzare strutture dati di sostegno, indipendenti dalla posizione dei punti, una possibile è basata sulla suddivisione in una griglia dei punti, assumendo che ci sia un punto con la coordinata $x$ e $y$ pari a zero, per poter realizzare una griglia rispetto a questo punto origine. Si può determinare un parametro $M$, il massimo tra la larghezza e l'altezza del dataset, considerando un dataset in $\mathbb{R}^2$ per semplicità. Questa larghezza viene usata per determinare la larghezza di ognuna delle sezioni:
+Nella ricerca ortogonale, si possono realizzare strutture dati di sostegno, indipendenti dalla posizione dei punti, una possibile è basata sulla suddivisione in una griglia dei punti, assumendo che ci sia un punto con la coordinata $x$ e $y$ pari a zero, oppure scegliendone uno arbitrariamente come origine, per poter realizzare una griglia rispetto a questo punto origine. Si può determinare un parametro $M$, il massimo tra la larghezza e l'altezza del dataset, considerando un dataset in $\mathbb{R}^2$ per semplicità. Questa larghezza viene usata per determinare dimensione massima di ognuna delle sezioni:
 \begin{gather*}
     W = \frac{\max(\max(X),\max(Y))}{M}
 \end{gather*}
@@ -200,24 +197,186 @@ In media sono presenti $n/M^2$ punti in ogni sezione, per cui avrà un tempo di 
 Il tempo e lo spazio dipendono dal parametro $M$, quindi si vuole determinare un valore per avere un tempo ed uno spazio migliore contemporaneamente. Questo valore è $\sqrt{n}$, per avere un costo per lo spazio di $O(n+n)$, ed in tempo costante $O(1+1)$. 
 Tuttavia, questa struttura dati è efficiente quando è uniformemente distribuita, ma i dati provenienti dal mondo reale sono divisi in cluster, ed è possibile che in una singola sezione sia presente cluster, essenzialmente effettuando una ricerca esaustiva.
 
+\subsection{1D Range Search e Counting}
+
 Si vogliono realizzare strutture dati di supporto per rispondere in tempo migliore di lineare a questo tipo di interrogazioni, inoltre si vuole avere strutture dati che mantengono la località dei dati.
 Si vogliono usare solamente strutture dati statiche, anche poiché è semplice implementare funzioni di inserimento o eliminazione di elementi.
 
 Si considera un insieme di punti in $\mathbb{R}$, quindi i punti sono distribuiti su una linea e la ricerca ortogonale rappresenta un intervallo. Si può realizzare un albero bilanciato binario di ricerca in $O(n)$, scorrendo tutti gli elementi, potendo rispondere a successive interrogazioni ortogonali in $O(\log n)$.
-% Recap ABR
-I punti del dataset sono memorizzati nelle foglie dell'albero, e dentro i nodi si memorizzano i valori per guidare la ricerca. Per rispondere all'interrogazione bisogna determinare dove si trovano le foglie corrispondenti ai limiti dell'intervallo di ricerca, questa ricerca si effettua su due percorsi a sinistra ed a destra. Questo restituisce le foglie del left path e del right path, ma deve controllare per il left path la parte destra, analogamente per il right path la parte sinistra.
+
+Alcuni caratteristiche importanti per alberi binari di ricerca, bilanciati, sono le seguenti:
+\begin{itemize}
+    \item Ogni nodo di un albero binario di ricerca contiene un valore, maggiore o uguale di tutti i valori contenuti nel suo sotto-albero sinistro e minore di tutti i valori nel suo sotto-albero destro.
+    In un ABR tutte le operazioni di ricerca richiedono tempo proporzionale all'altezza dell'albero, mentre in un ABR bilanciato, si effettuano operazioni di informazioni sulle chiavi per mantenere l'altezza dell'albero proporzionale a $\log_2n$, questo mantiene tutte le operazioni $\Theta(\log n)$.
+    \item Ogni albero binario di ricerca, con $n$ foglie, contiene $n-1$ nodi interni. Si dimostra per induzione considerando il caso base $\mathcal{I}(1)=n-1=1-1=0$, l'albero contiene solo la radice, una foglia, senza nodi intermedi. Assumendo che sia vero per tutti i valori $i\in[1,n)$, si considera un albero contenente $n$ nodi, i sotto-alberi radicati a destra e sinistra della radice sono anch'essi alberi binari di ricerca, con meno di $k<n$ nodi, quindi contando anche la radice si ha:
+    \begin{gather*}
+        \mathcal{I}(n)=\mathcal{I}(k)+\mathcal{I}(n-k)+1\\
+        \mathcal{I}(n)=k-1+n-k-1+1=n-1
+    \end{gather*}
+    \item La costruzione di un albero binario di ricerca, bilanciato, può essere effettuata in tempo lineare se gli elementi sono ordinati, assegnandoli alle foglie di un albero di profondità $h=\log\lceil n\rceil$, scegliendo opportunamente i valori da inserire sui genitori del livello superiore, fino ad arrivare alla radice contenente il punto medio.
+    Potendo ordinare un array di valori in tempo $O(n\log n)$, un albero binario di ricerca bilanciato si può costruire in tempo $O(n\log n)$.
+\end{itemize}
+
+Considerando un insieme $P\in\mathbb{R}$, i punti del dataset sono memorizzati nelle foglie dell'albero, e dentro i nodi si memorizzano i valori per guidare la ricerca. Per rispondere all'interrogazione bisogna determinare dove si trovano le foglie corrispondenti ai limiti dell'intervallo di ricerca. Si effettua percorrendo i due cammini a sinistra ed a destra per cercare i limiti dell'intervallo. Questo restituisce i nodi del \textit{left path} e del \textit{right path}, le foglie ottenute percorrendo i nodi alla destra del left path, ed a sinistra del right path, sono i valori interni all'intervallo, inoltre, bisogna verificare se le foglie del right e left path, $\mu$ e $\mu'$ appartengono all'intervallo di ricerca.
+
+%% TODO add img 1D search on B-BST
+
+Si definisce $v_{split}$ il nodo di divergenza dei due percorsi destro e sinistro, non necessariamente la divergenza si verifica alla radice dell'albero. Questo nodo $v_{split}$ identifica un sotto-albero, contente tutti gli elementi interni all'intervallo di ricerca. Questi punti sono contenuti nelle foglie dei \textit{canonical tree}, alberi canonici, i sotto-alberi radicati nei nodi tra i due cammini destri e sinistri. 
+Quindi gli alberi canonici sono alberi radicati nei figli destri dei nodi del left path, e nei figli sinistri dei nodi del right path.
+
+%% TODO add img canonical trees
+
+Si introduce una notazione per aiutare le spiegazioni successive:
+\begin{itemize}
+    \item Si indica con $x_v$ il contenuto del nodo $v$
+    \item Si indica con $lc(v)$ il figlio sinistro di $v$
+    \item Si indica con $rc(v)$ il figlio destro di $v$
+\end{itemize}
+
+L'algoritmo per effettuare quest'interrogazione prende in input l'ABR bilanciato $T$, e gli intervalli $x,x'\in\mathbb{R}$.
+La prima operazione consiste nell'individuare il nodo $v_{split}$, percorrendo i due percorsi per $\mu$ e $\mu'$ in tempo logaritmico $O(\log n)$, fino a quando non si incontra un valore divergente tra i due, il nodo prima nella sequenza sarà il nodo di divergenza.
+Se questo nodo è una foglia, allora si restituisce $x_{v_{split}}=x_\mu=x_{\mu'}$ se è contenuto nell'intervallo.
+Se non è una foglia, si scorrono i nodi del left path $v\leftarrow lc(v_{split})$, se $v$ non è una foglia, si verifica se è maggiore della soglia $x_v\geq x$, quindi si restituisce il sotto-albero destro $T(rc(v))$, altrimenti si continua per il percorso sinistro. Si ripete fino al raggiungimento della foglia $\mu$, controllando se bisogna restituirla.
+Si scansiona il percorso in tempo $O(\log n)$, mentre per restituire le foglie dei sotto-alberi canonici $T_i$ del left path bisogna scansionare $T_i$ per intero: $O(\sum |T_i|)$.
+Simmetricamente si percorre il cammino destro restituendo gli alberi canonici sinistri, ed eventualmente la foglia $\mu'$.
+
+I nodi sul cammino destro e sinistro vengono visitati due volte, la prima per cercare il nodo di divergenza $v_{split}$, la seconda per cercare le foglie $\mu,\mu'$.
+Questo dipende dall'altezza dell'albero $O(\log n)$.
+Tutti nodi degli alberi canonici vengono visitati una volta sola, per restituire le loro foglie. Il lavoro compiuto dipende dal numero di foglie restituite $h$, un ABR bilanciato con $h$ foglie contiene al massimo $h-1$ nodi interni, per cui il lavoro compiuto è nell'ordine:
+\begin{gather*}
+    \sum_i|T_i|+\sum_j|T_j|\leq 2h-1\in O(h)
+\end{gather*}
+
+In realtà non si guarda ad un unico albero con $h$ foglie, ma ad una foresta, insieme di alberi separati, che contengono comunque $h$ foglie, quindi sono complessivamente di dimensione minore di un albero corrispondente da $h$ foglie, quindi la disuguaglianza continua a valere.
+
+Avendo un insieme di $n$ punti $P\in\mathbb{R}$, questi possono essere memorizzati in un ABR bilanciato, usando memoria lineare $O(n)$ in un tempo $O(n\log n)$, tale che un'interrogazione \textit{range search} monodimensionale può essere risolta in tempo $O(\log n+h)$, dove $h$ è il numero di punti restituiti.
+
+Questo tipo di algoritmo, dove il tempo di risposta dipende dalla dimensione del risultato, si dice \textit{output sensitive}. Il tempo di esecuzione dipende non solo da una qualche funzione rispetto alla dimensione dell'input, ma anche in funzione della dimensione dell'output.
+
+
+Invece, per un'interrogazione del tipo \textit{counting search}, per garantire un tempo non output sensitive, bisogna arricchire la struttura dati con informazioni ausiliarie.
+Si memorizzare in ogni nodo $v$, oltre al valore $x_v$, il numero di foglie nel sotto-albero radicato in $v$: $T(v)$. Questo si può effettuare con una visita in post-ordine in tempo costante, senza aumentare la complessità dell'algoritmo, semplicemente sommando il valore dei suoi due figli, mentre se si tratta di una foglia si pone ad 1.
+
+In questo modo si pone la complessità dell'algoritmo in tempo logaritmico $O(\log n)$. 
+
+Usando questa stessa struttura si può rispondere in modo efficiente a domande su misure aggregate sull'intervallo, come il minimo, massimo, la somma dei valori, la media, il massimo comun divisore, etc.
+Si riesce a rispondere a queste domande quando la proprietà aggregata rispetta la proprietà associativa, quindi non è importante l'ordine degli elementi. 
 
 \subsection{kD-Trees}
 
-\subsubsection{Occupazione}
+Considerando ora interrogazioni a più dimensioni, si vuole realizzare una struttura dati per rispondere ad interrogazioni del tipo range searching, in modo efficiente, senza dover scansionare l'intero insieme.
+
+Considerando un singolo punto in $\mathbb{R}^d$, per verificare se questo si trova all'interno di un'intervallo ortogonale si impiega tempo proporzionale alla dimensione $d$.
+
+In genere i ricercatori guardano a casi da poche dimensioni, prima di generalizzare a dimensioni più elevate, per cui si descrive il problema del range searching bidimensionale. Molto spesso le interrogazioni multidimensionali ricorrono ed arrivano fino ai casi di poche dimensioni, per cui è importante individuare algoritmi efficienti per questi casi.
+
+Il range searching bidimensionale consiste nell'individuare un insieme di punti all'interno di un rettangolo nello spazio.
+
+Si considera se sarebbe possibile realizzare due ABR bilanciati per le due coordinate trattate ed effettuare due interrogazioni unidimensionali indipendenti per rispondere all'interrogazione bidimensionale. 
+Questo non è efficiente, poiché nel caso peggiore l'algoritmo sarebbe ordine di $n$, una delle due interrogazioni, o entrambe, potrebbe restituire l'intero insieme di punti in tempo $O(\log n + n)$.
+
+Si utilizzano invece due tipi di strutture dati per queste interrogazioni:
+\begin{itemize}
+    \item I \textit{kD-trees} sono delle strutture dati che sfruttano una sola struttura alberiforme
+    \item I \textit{range-trees} invece sono strutture dati multidimensionali, avendo tanti alberi per ogni dimensione, eccetto la prima rappresentata da un singolo albero
+\end{itemize}
+
+I kD-trees sono più semplice essendo realizzati da una singola struttura alberiforme. Per semplificare l'analisi si considera l'assunzione di \textit{general position}, che dipende dal contesto, ovvero non si ammette che due punti abbiano la stessa coordinata $x$ o $y$, successivamente si vedrà come abolirla.
+
+I kD-trees, utili anche per interrogazioni NNS, ed i range trees vennero inventati da John L. Bentley.
+
+I kD-trees sono molto efficienti in pratica, e sono convenienti in applicazioni con poche dimensioni, viceversa, i range trees hanno delle prestazioni teoriche migliori, anche se spesso sono meno performanti della controparte.
+
+Di seguito le prestazioni dei kD-trees:
+\begin{center}
+    \begin{tabular}{c|c|c|}
+        & 2-Dimensioni & $d$-Dimensioni\\\hline
+        Costruzione & $\begin{matrix}O(n)\ \text{spazio}\\O(n\log n)\ \text{tempo}\end{matrix}$ & $\begin{matrix}O(n)\ \text{spazio}\\O(n\log n)\ \text{tempo}\end{matrix}$\\\hline
+        ORS & $\begin{matrix}O(\sqrt{n} + h)\ \text{query time}\\O(\log n+h)\ \text{query time medio}\end{matrix}$ & $\begin{matrix}\strut O(dn^{1-1/d}+h)\ \text{query time}\\\strut O(d\log^{d-1}n+h)\ \text{query time medio}\end{matrix}$
+    \end{tabular}
+\end{center}
+Il tempo di costruzione è il migliore, corrispondendo al lower bound teorico per ordinare un insieme bidimensionale.
+In alcuni contesti avere un tempo di interrogazione proporzionale alla radice dell'input è ragionevole. Molto spesso però questa dipendenza scende ad essere logaritmica, ma non si ha una garanzia del suo comportamento in funzione dell'input.
+Mentre all'aumentare delle dimensioni, l'esponente tende ad uno, quindi la ricerca assomiglia sempre di più ad una ricerca esaustiva.
+
+Per $d$ dimensioni si occupa spazio lineare usando riferimenti per i campioni, e non memorizzandoli direttamente sulla struttura.
+
+Mentre le prestazioni per i range trees sono le seguenti:
+\begin{center}
+    \begin{tabular}{c|c|c|}
+        & 2-Dimensioni & $d$-Dimensioni\\\hline
+        Costruzione & $\begin{matrix}O(n\log n)\ \text{spazio}\\O(n\log n)\ \text{tempo}\end{matrix}$ & $\begin{matrix}O(n\log^{d-1}n)\ \text{spazio}\\O(n\log^{d-1}n)\ \text{tempo}\end{matrix}$\\\hline
+        ORS & $O(\log^2n+h)\ \text{query time}$ & $O(\log^dn+h)\ \text{query time}$ 
+    \end{tabular}
+\end{center}
+
+Memorizzando la struttura in uno spazio non più lineare ci si aspettano prestazioni migliori, ed infatti i range trees le rispettano. Si riesce a costruire nello stesso tempo dei kD-trees solamente in due dimensioni. Rispetto ai kD-trees si ha un tempo garantito nell'ordine del logaritmo quadro per la ricerca bidimensionale. 
+La crescita nella complessità spaziale e temporale è ancora contenuta rispetto alla dimensione, essendo nell'ordine logaritmica. Sono invece più performanti nella ricerca, logaritmica dipendente dalla dimensione come esponente.
+Tuttavia questo non è il massimo che si può raggiungere con questa struttura dati, George S. Leuker ha introdotto una tecnica chiamata \textit{fractional cascading} che permette di ridurre di uno l'esponente di questo logaritmo, per ricerche in tempi $O(\log^{d-1}n+h)$.
+Sembra un miglioramento marginale, ma con insiemi massivi di dati, è più efficiente utilizzare range trees invece di kD-tree grazie questa miglioria.
+
+Inoltre, è possibile comprimere queste strutture dati, in \textit{Compressed Range Trees}, che non verranno trattati, per avere dimensioni nell'ordine di:
+\begin{gather*}
+    O\left(n\left(\frac{\log n}{\log\log n}\right)\right)
+\end{gather*}
+
+\subsubsection{Struttura Dati}
+
+Dato un insieme di punti $P\in\mathbb{R}^2$, si vuole computare un ABR bilanciato dividendo lo spazio in regioni, usando linee di taglio, determinate dall'elemento mediano. Un elemento mediano è tale che separa in due sottoinsiemi di dimensione simile. 
+Si utilizzano linee di taglio per partizionare lo spazio sull'asse $x$ e $y$, e codificarlo in un ABR bilanciato.
+
+
+Lo spazio dove si trovano i punti $P$, è delimitato all'interno di un rettangolo arbitrariamente grande, oppure limitato da due semirette ed un segmento, non necessariamente deve essere una forma chiusa.
+
+Si guarda all'insieme di punti su una prima coordinata $x$ e si calcola l'elemento mediano, dividendo lo spazio in due insiemi con una retta $\ell_1$ che passa verticalmente per questo punto. Si assegna il punto alla sezione di sinistra, se è un taglio verticale, altrimenti appartiene alla sezione inferiore.
+Si divide così lo spazio in due rettangoli, infiniti, di numero di punti simile. A sinistra si trovano tutti i punti strettamente a sinistra della linea, più il punto mediano, ed a destra tutti i punti strettamente a destra della linea. Dato che si ragiona con l'assunzione di general position, non si considerano punti sulla retta mediana $\ell_1$.
+
+Si salva ora questa linea come radice di una albero, memorizzando il valore della coordinata $x$, e si lavora su entrambe le sezioni indipendentemente, continuando a tagliare, orizzontalmente individuando i punti mediani delle due sezioni $\ell_{2,3}$ e sezionando ancora lo spazio. 
+Si salva come figlio sinistro la coordinata $y$ mediana della sezione di sinistra, e come figlio destro la coordinata $y$ mediana della sezione di destra.
+
+A questo punto si ripete il procedimento continuando a sezionare lo spazio, cambiando orientamento ad ogni livello dell'albero, memorizzando il mediano per ogni linea mediana realizzata.
+Si continua fino a quando non si arriva ad una regione contenente un singolo punto, questa si memorizza come foglia dell'albero.
 
 \subsubsection{Costruzione}
+
+Si vuole determinare il costo nella costruzione di queste strutture dati. L'algoritmo di costruzione prende come input l'array di punti, non una collezione, ed un parametro di profondità, utile quando si effettua la ricorsione per determinare quale taglio realizzare, basterebbe un singolo bit per memorizzarlo.
+
+Nel caso l'insieme $P$ contiene un singolo punto, si costruisce una foglia che contiene il punto.
+Altrimenti si ha il caso base del passo ricorsivo, dove bisogna controllare se tagliare sulla $x$ o sulla $y$. Se la profondità è pari si taglia sulla mediana $x$, altrimenti se è dispari sulla mediana $y$, creando una nuova linea $\ell$, tagliando l'insieme $P$ in $P_1$ e $P_2$.
+
+A questo punto si ricorre, sull'insieme sinistro e destro $P_1$ e $P_2$, incrementando la profondità ed ottenendo i nodi $v_{\text{left}}$ e $v_{\text{right}}$. Anche se i nodi vengono chiamati left e right, non necessariamente si trovano uno a sinistra e l'altro a destra, non bisogna confondere la geometria dalla topologia dell'albero.
+Ottenuti questi si crea un nodo $v$, radice, contenente la retta $\ell$, assegnando come figli i nodi precedenti $v_{\text{left},\text{right}}$. Infine, si restituisce $v$. 
+
+Memorizzando informazioni differenti sul nodo $v$, si possono effettuare altre interrogazioni come range counting, NNS o $k$-NNS.
+
+I requisiti di spazio sono lineari, essendo un ABR bilanciato, lineare nello spazio. Per calcolare il tempo di costruzione si considera il caso base ed i passaggi ricorsivi. Il caso base per l'insieme contente un singolo punto è tempo costante, ad ogni passaggio ricorsivo si divide in due l'insieme dei punti e si ricorre, per separare i due insiemi si impiega un tempo lineare:
+\begin{gather*}
+    T(n)=\begin{cases}
+        O(1)&n=1\\
+        2T(\lceil n/2\rceil)+O(n)&n>1
+    \end{cases}
+\end{gather*}
+
+Il punto mediano si può computare in tempo costante dopo aver ordinato la lista di punti in $O(n\log n)$, per entrambe le coordinate, altrimenti si potrebbe computare in $O(n)$ usando algoritmi sofisticati, questi verranno trattati in seguito.
+
+Per calcolare i punti mediani dei sotto-insiemi, dopo averli limitati, dalla differenza dei puntatori agli estremi si può ottenere la dimensione del sotto-insieme, e sommandolo al puntatore di sinistra si ottiene il punto mediano. 
+Quindi in realtà nell'algoritmo non si passa una collezione, ma due array ordinati, rispetto alle due coordinate, per poter calcolare in tempo costante il mediano.
+
+Per trasmettere ai figli i sotto-insiemi ordinati, come due array, è sufficiente tempo lineare, scorrendo l'array prima e dopo la coordinata del punto mediano.
+
+Tuttavia questo richiede memoria per passare gli array ordinati ad i passaggi ricorsivi successivi, e richiede di pre-ordinare l'array.
+Il running time secondo questa sequenza è nell'ordine di $O(n\log n)$.
+
+Invece senza poter pre-ordinare gli array si deve usare un algoritmo in tempo lineare per individuare il mediano, usando un algoritmo ideato da Tony Hoare, lo stesso che ha inventato il quick sort, chiamato quick select. Un altro algoritmo più sofisticato invece calcola il mediano in tempo lineare nel caso peggiore.
+Questi sono algoritmi randomizzati, di Montecarlo o Las Vegas, i secondi hanno la garanzia di correttezza, ovvero di rispondere sempre correttamente, nonostante si tratti di un algoritmo randomizzato, mentre sui Montecarlo si ha una garanzia sulla distanza dalla soluzione corretta.
+
+\subsubsection{Interrogazione}
 
 %% TODO add 29/9/26, 2/10/26
 
 \subsection{Range-Trees}
 
-Per i kD-trees l'occupazione in memoria unidimensionale è lineare, mentre i range trees crescono in termini polilogaritmici:
+Per i kD-trees l'occupazione in memoria unidimensionale è lineare, mentre i range trees crescono in termini poli-logaritmici:
 %% TODO add table
 % \begin{center}
 %     \begin{table}[c|c|c|]
