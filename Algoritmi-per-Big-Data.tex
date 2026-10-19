@@ -370,19 +370,119 @@ Il running time secondo questa sequenza è nell'ordine di $O(n\log n)$.
 Invece senza poter pre-ordinare gli array si deve usare un algoritmo in tempo lineare per individuare il mediano, usando un algoritmo ideato da Tony Hoare, lo stesso che ha inventato il quick sort, chiamato quick select. Un altro algoritmo più sofisticato invece calcola il mediano in tempo lineare nel caso peggiore.
 Questi sono algoritmi randomizzati, di Montecarlo o Las Vegas, i secondi hanno la garanzia di correttezza, ovvero di rispondere sempre correttamente, nonostante si tratti di un algoritmo randomizzato, mentre sui Montecarlo si ha una garanzia sulla distanza dalla soluzione corretta.
 
+Poiché l'albero ha una corrispondenza con le sezioni del piano, si andranno a visitare nell'interrogazione solamente i nodi le cui rette intersecano la regione di spazio della ricerca ortogonale.
+
 \subsubsection{Interrogazione}
 
-%% TODO add 29/9/26, 2/10/26
+Nelle interrogazioni compare la dipendenza dalla dimensione, poiché è necessario pre-ordinare i sotto-insiemi prima di passarli ai livelli successivi di ricorsione, mentre per il caso bidimensionale è sufficiente ordinarli prima di cominciare l'interrogazione. 
+
+
+La radice è il nodo che rappresenta l'intero piano, se ci si sposta da una parte, si esclude metà del piano, ad ogni passaggio si esclude una regione di piano, arrivando alle foglie determinando una regione non limitata, oppure limitata dalle linee mediane $\ell_i$ definite. Ogni foglia identifica una regione del piano dov'è presente un singolo punto.
+Certi piani possono essere superflui, alcuni tagli possono sottoinsiemi di tagli relativi a nodi precedenti, ma sono comunque necessari per costruire la regione di spazio, bisogna necessariamente attraversare tutti i nodi del cammino dalla radice alla foglia per poter determinare la regione di spazio associata.
+Alcune regioni possono essere limitate, seguendo e le linee di taglio dei nodi precedenti fino alla radice.
+
+Un punto $p$ è contenuto in un sottoalbero radicato nel nodo $v$, se e solo se questo punto è contenuto nella regione determinata dal nodo $v$.
+
+Non è necessario visitare l'intero albero, se la regione del sottoalbero radicato su $v$ non interseca la ragione $R$ di ricerca.
+Partendo dalla radice, questa rispetta l'assunzione precedente, coprendo l'intero piano, sicuramente interseca la ragione di spazio $R$.
+Da questo punto si scende ai nodi figli, se la regione $R$ non interseca la regione del nodo figlio $v'$, viene scartato il nodo dalla ricerca, altrimenti si continua la ricerca sul sottoalbero radicato a $v'$.
+Se si arriva ad un nodo $v$, la cui regione è compresa o uguale a $R$, bisogna restituire tutti i punti nelle foglie del sottoalbero radicato in $v$: $T_v$, altrimenti se $v$ è una foglia, bisogna controllare se il punto corrispondente $p_v\in R$, ed in caso restituirlo.
+
+
+L'algoritmo di ricerca prende come input il nodo $v$ radice, e la regione di spazio $R$ da cercare:
+\begin{itemize}
+    \item Se $v$ è una foglia e $x_v\in R$, restituisce $x_v$;
+    \item Altrimenti: 
+    \begin{itemize}
+        \item Se la regione determinata dal figlio sinistro $lc(v)$, o destro $rc(v)$, è compresa in $R$: $region(lc(v)/rc(v))\subseteq R$, si restituisce il sottoalbero $T_{lc(v)/rc(v)}$
+        \item Altrimenti si verifica se interseca la regione $region(lc(v)/rc(v))\cap R\neq\emptyset$, ed in caso positivo si ricorre su $lv(v)$ e $R$.
+    \end{itemize}
+\end{itemize}
+
+La condizione di intersezione tra regioni di spazio deve essere computata in modo efficiente, e bisogna determinare come verificarlo data una serie di tagli per determinare la regione di un nodo $v$.
+\begin{itemize}
+    \item Una prima possibilità consiste nel passare alle ricorsioni successive le informazioni su quali tagli sono stati passati, per restringere automaticamente la regione di spazio da considerare
+    \item Altrimenti, si possono pre-processare una volta tutte le possibili regioni, memorizzandole dentro i nodi
+\end{itemize}
+Mentre la prima opzione è sufficiente per una range search, la seconda permette di memorizzare informazioni aggiuntive, utili per altri tipi di interrogazioni.
+
+Inoltre, l'operazione di verifica ha un impatto sul tempo di esecuzione dell'algoritmo, in due dimensioni ci sono pochi fattori da controllare, avendo solo quattro segmenti al massimo per regione, il numero di segmenti aumenta esponenzialmente rispetto alla dimensione, quindi i controlli devono essere più complessi.
+
+Per determinare il costo di questo algoritmo si considera che ogni nodo, visitato, è stato visitato una sola volta. Su ognuno di questi nodi viene verificata l'intersezione, quindi bisogna determinare quanti nodi della struttura vengono visitati, eccetto i nodi le cui regioni sono completamente racchiuse nel range $R$, in quel caso è sufficiente la verifica a monte ed in seguito scorrere e restituire tutte le foglie senza ulteriori verifiche.
+
+Su due dimensioni la verifica dell'intersezione avviene in tempo costante, quindi il tempo di esecuzione sarà pari al numero di nodi visitati.
+Si vuole determinare il numero di nodi visitati, le cui regioni non sono contenute completamente in $R$.
+
+Il tempo necessario per visitare i sottoalberi radicati in nodi $v$, tali che $region(v)\subseteq R$, è lineare rispetto al numero di foglie $h$ restituire: $O(h)$, dato che è sufficiente visitare l'albero, senza ulteriori verifiche.
+
+Se il numero di nodi da visitare di cui verificare l'intersezione fosse lineare rispetto al numero di punti $n$, non sarebbe efficiente. Si vuole determinare un limite superiore per questa struttura.
+Una regione $region(v)$ interseca la regione $R$ se e solo se interseca il contorno della regione $R$. Si definisce $\mathcal{Q}(n)$ il numero di regioni intersecate da una qualsiasi linea orizzontale o verticale. Estendendo i lati della regione $R$, si formano due linee orizzontali e due verticali. Il numero di regioni da visitare per l'interrogazione è quindi minore del numero di regioni intersecate dalle rette formate estendendo i lati di $R$, quindi $\leq 4\mathcal{Q}(n)$, essendo un problema peggiore, contenente il problema originale, rappresenta un limite superiore.
+
+Per definire in modo più formale $\mathcal{Q}(n)$, si considera il numero di regioni in un kD-tree contenente $n$ punti la cui radice contiene una linea verticale di taglio, intersecato da una linea verticale $\ell$.
+Supponendo l'insieme abbia un solo punto, è presente una sola foglia, e quindi una singola regione, e si ha il caso base per il numero di intersezioni. Se sono presenti più di un punto, questa linea $\ell$ interseca il piano, o a destra o a sinistra della prima linea verticale $\ell_1$, quindi la metà dei punti è contenuta nella sezione di piano che interseca. In questa sezione di piano c'è almeno una linea orizzontale che lo taglia in due, quindi interseca almeno due punti, se in queste regioni sono presenti altri punti bisogna ricorrere richiamando $\mathcal{Q}$ sul numero di punti contenuti in queste regioni. Poiché siamo su una metà dello spazio, si parte da $n/2$ punti, e la linea orizzontale lo divide in due quarti da $n/4$ punti. Quindi il contributo della ricorsione è $2\mathcal{Q}(\lceil n/4\rceil)$:
+\begin{equation*}
+    \mathcal{Q}(n)\leq\begin{cases}
+        1&n=1\\
+        2+2\mathcal{Q}(\lceil n/4\rceil)&n>1
+    \end{cases}
+\end{equation*}
+
+Si risolve tramite il master theorem:
+\begin{gather*}
+    T(n)=aT\left(\frac{n}{b}\right)+f(n)\\
+    \mathcal{Q}(n)=2\mathcal{Q}\left(\frac{n}{4}\right)+2\\
+    a=2,\ b=4,\ f(n)=2=\Theta(1)\\
+    n^{\log_ba}=n^{\log_42}=\sqrt{n}
+\end{gather*}
+Avendo $f(n)=\Theta(1)$:
+\begin{gather*}
+    \Theta(1)=O\left(n^{1/2-\varepsilon}\right)
+\end{gather*}
+Per un valore arbitrario costante $\varepsilon>0$, per cui si ha un limite superiore pari a:
+\begin{equation}
+    \mathcal{Q}(n)=\Theta(\sqrt{n})
+\end{equation}
+
+Quindi il numero di regioni intersecate da $R$ sono, nel caso peggiore $\Theta(\sqrt{n})$, per cui lo sono anche il numero di nodi da visitare, e quindi il tempo di esecuzione è dell'ordine $O(\sqrt{n}+h)$, dove $h$ è il numero di punti restituiti.
+
+L'algoritmo non suppone che la regione $R$ sia rettangolare, quindi si può determinare il tempo di ricerca usando altre possibili forme per la regione $R$.
+In caso la regione non sia formata da segmenti paralleli agli assi, non si riesce a stimare $\mathcal{Q}(n)$, non ha garanzia di avere un upper bound, quindi sarà $\Theta(n)$.
+Si potrebbe approssimare la regione $R$ tramite vari rettangoli, ma questa sotto-stima o sovra-stima richiede ulteriori interrogazioni, che potrebbero contenere molti più punti di quanti siano quelli effettivamente contenuti, non risultando in un algoritmo efficiente.
+
+Quindi una caratteristica di questa struttura dati è di non essere efficiente su range non rettangolari. Altre strutture dati che dividono in quarti non hanno questo problema, possono creare alberi di altezza lineare, non essendo guidata dalla disposizione dei punti, come i Quadtree, ma semplicemente dalla suddivisione dello spazio.
+
+Inserendo in fase di costruzione il numero dei punti contenuti in una regione su ogni nodo, si può rispondere anche ad interrogazioni di tipo range counting in modo efficiente, senza dover visitare i sottoalberi interamente contenuti in $R$, poiché nella radice del sottoalbero è contenuto il numero di punti contenuti. Quindi si può rispondere in tempo $O(\sqrt{n})$. 
+Questo algoritmo non è output sensitive.
+
+Se il range $R$ è piccolo, interseca meno regioni ed il tempo medio è minore, in applicazioni pratiche il raggio di interrogazione è piccolo, quindi di media si hanno tempi più tendenti ad essere logaritmici: $O(\log n+h)$.
+Si possono utilizzare per verificare se un punto è contenuto nell'insieme, semplicemente fornendo le coordinate del punto come limiti della regione $R$, ottenendo la soluzione in tempo logaritmico, poiché deve semplicemente attraversare l'albero. 
+
+Per kD-tress con $d>2$, si taglia lo spazio con iperpiani perpendicolari agli assi in rotazione, per cui a profondità $i$ si taglia sull'asse $x_{i(\text{mod}\ d)}$, e si ferma solamente quando rimane un unico punto nello spazio, memorizzandolo come foglia.
+
+Lo spazio occupato rimane lineare, poiché si continua ad usare un unico albero binario. Usando un algoritmo semplice il tempo di costruzione diventa $O(dn\log n)$, dove il mediano di $n$ punti si ottiene in tempo costante, dopo un pre-sorting in ogni dimensione in $O(n\log n)$.
+Utilizzando l'algoritmo per trovare il mediano in tempo lineare, si può abbassare il tempo di costruzione a $O(n\log n)$.
+
+
+Il tempo di interrogazione dipende dalla dimensione, poiché il numero di regioni intersecate da un iperpiano, aumenta esponenzialmente rispetto al numero di dimensioni $d$. Si definisce $\mathcal{Q}(n)$ come il numero di regioni di un kD-tree contenente $n$ punti, la cui radice contiene un iperpiano $d-1$-dimensionale perpendicolare a $x_0$, intersecate da un iperpiano $d-1$-dimensionale perpendicolare a $x_0$.
+Si ottiene la seguente ricorrenza:
+\begin{gather*}
+    \mathcal{Q}\leq\begin{cases}
+        2^d&n\leq n^d\\
+        2+2^{d-1}\mathcal{Q}(\lceil n/2^d\rceil)&n>2^d
+    \end{cases}
+\end{gather*}
+Analogamente all'analisi precedente, per la ricorsione non è sufficiente guardare ai soli figli, ma anche ai nipoti, regioni molto meno piccole, ma molte di più.
+Applicando il master theorem si ottiene:
+\begin{gather*}
+    \mathcal{Q}(n)= O(n^{\log_{2^d}2^{d-1}})=O(n^{1-1/d})
+\end{gather*}
+
+La verifica dell'intersezione non avviene più in tempo costante, la verifica se due ipercubi $d$-dimensionali, con assi allineati, intersecano avviene in $O(d)$, quindi bisogna spendere tempo lineare al numero di dimensioni per ognuno dei nodi visitati nell'albero:
+\begin{gather*}
+    O(dn^{1-1/d}+h)
+\end{gather*}
 
 \subsection{Range-Trees}
-
-Per i kD-trees l'occupazione in memoria unidimensionale è lineare, mentre i range trees crescono in termini poli-logaritmici:
-%% TODO add table
-% \begin{center}
-%     \begin{table}[c|c|c|]
-        
-%     \end{table}
-% \end{center}
 
 Rispetto ai kD-trees ha dei tempi di risposta più veloci, ma un tempo di costruzione e spazio di memoria maggiori. Per questa struttura dati si introdurrà la tecnica per abbassare di uno la dipendenza dimensionale.
 % Un ulteriore miglioramento dovuto a Chazelle porta la dimensione in %% TODO
