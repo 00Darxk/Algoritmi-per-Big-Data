@@ -793,5 +793,41 @@ Data la dimensione dei nodi visitati, la complessità diventa:
 
 Il fattore $h$ moltiplicativo diventa $h+1$ per considerare la prima ricerca binaria alla radice. 
 
+\subsection{Calcolo del Mediano in Tempo Lineare}
+
+Determinare l'elemento mediano di una sequenza è possibile anche senza ordinare la sequenza. Si analizzeranno due algoritmi, uno randomizzato, ed uno deterministico. Si vuole calcolare l'elemento mediano in tempo lineare per costruire strutture dati, kD-tree e range trees e per costruire il convex hull.
+
+Altri algoritmi simili sono per il calcolo di elementi simili in un dataset, al più in tempo lineare.
+
+
+Il primo di questi algoritmi QuickSelect, ideato da Tony Hoare, e molto utilizzato in pratica. Questi algoritmi randomizzati sono quelli più implementati nelle librerie, avendo tempi medi migliori. Il mediano p l'$\lceil n/2\rceil$-esimo ordine statistico. Il QuickSelect si comporta come il QuickSort, prende una collezione di valori reali, e l'indice di cui si vuole calcolare l'ordine statistico, che corrisponde al mediano. In generale calcola qualsiasi ordine statistico $k$:
+\begin{itemize}
+    \item Si sceglie un pivot casual nella sequenza $L$
+    \item Si creano due sotto-sequenze di elementi maggiori uguali $L_{\leq}$, o minori del pivot $L_>$
+    \item Si controlla se la dimensione della prima sequenza è esattamente $k$, in questo caso il $k$-esimo ordine statistico è esattamente questo pivot, altrimenti:
+    \begin{itemize}
+        \item Se l'ordine statistico è strettamente più piccolo di $|L_{leq}|$, il $k$-esimo ordine statistico si trova all'interno di $L_{\leq}$, quindi si invoca lo stesso algoritmo sulla prima sequenza $L_{\leq}$, su $k$
+        \item Altrimenti si trova nell'altra sequenza $L_>$, ma bisogna diminuire l'ordine statistico, poiché si sono rimossi gli elementi della prima sequenza: $k-|L_{\leq}|$
+    \end{itemize}
+\end{itemize}
+
+
+Il caso peggiore avviene quando si cerca l'elemento di primo ordine statistico, e ad ogni passo di ricorsione viene restituito l'elemento più grande, quindi si ricorre $n$ volte su una collezione più piccola di uno ad ogni passo $i$: $n-1$:
+\begin{gather*}
+    T(n)=T(n-1)+O(n)\in O(n^2)
+\end{gather*}
+
+Il pivot migliore, è l'elemento mediano, ma si vuole usare il pivot per trovare il mediano. Il calcolo del valore casuale non è costante, bisogna determinare $\log n$ bit casuali per determinare un indice casuale per poter selezionare l'elemento casuale nella collezione.
+
+Con un pivot mediano la ricorrenza diventa:
+\begin{gather}
+    T(n)=T\left(\left\lceil\frac{n}{2}\right\rceil\right)+c\cdot n\leq cn\left(\displaystyle\sum_{i=0}^\infty\frac{1}{2^i}\right)=cn\left(\frac{1}{1-1/2}\right)=2cn
+\end{gather}
+
+% ** th
+
+Per ogni array di lunghezza $n$, il tempo atteso del QuickSelect è nell'ordine $O(n)$, su un numero di esecuzioni dell'algoritmo tendenti all'infinito, il rapporto tra il tempo speso ed il numero di esecuzioni tende asintoticamente all'ordine $O(n)$.
+
+Quindi un pivot casuale, è un buon surrogato per il mediano, no nè il mediano, ma si comporta abbastanza buona, abbastanza spesso da avere una crescita lineare.
 
 \end{document}
