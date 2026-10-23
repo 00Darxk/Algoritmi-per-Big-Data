@@ -830,4 +830,97 @@ Per ogni array di lunghezza $n$, il tempo atteso del QuickSelect è nell'ordine 
 
 Quindi un pivot casuale, è un buon surrogato per il mediano, no nè il mediano, ma si comporta abbastanza buona, abbastanza spesso da avere una crescita lineare.
 
+%% *** 23/10/26
+
+Si vuole indicizzare l'array dividendolo in fase $j$, $j\geq0$, se l'array è di dimensione:
+\begin{gather*}
+    \displaystyle\left(\frac{3}{4}\right)^{j+1}n\leq \text{current size}\leq \left(\frac{3}{4}\right)^{j}n
+\end{gather*} 
+
+Si vuole contare la fase, più alta è la fase, maggiore è il progresso dell'algoritmo. Se il pivot è buono si cambia la fase e si avanza del 75\%, altrimenti si rimane nella stessa fase, non essendo una chiamata ricorsiva buona. 
+
+Con questa considerazione si può indicare un limite superiore sul tempo di esecuzione dell'algoritmo:
+\begin{gather}
+    T(n)\leq \displaystyle\sum_{j}X_j\cdot c\cdot \left(\frac{3}{4}\right)^jn
+\end{gather}
+
+Si effettua una sommatoria su tutte le fasi, si considerano quante operazioni l'algoritmo calcola ad ogni fase, un lavoro proporzionale alla dimensione dell'array $(3/4)^jn$. Inoltre, bisogna considerare quante volte l'algoritmo ricorre sulla stessa fase, determinato dalla variabile $X_j$. Si determina il valore atteso rispetto a questa variabile aleatoria:
+\begin{gather*}
+    E[\mathcal{T}(n)]=\leq\sum_{j}E\left[\mathcal{X}_j\cdot c\cdot \left(\frac{3}{4}\right)^jn\right]=\sum_{j}E\left[\mathcal{X}_j\right]\cdot c\cdot \left(\frac{3}{4}\right)^jn
+\end{gather*}
+Si riduce per la proprietà di linearità del valore atteso. Quando si pesca un pivot all'interno di una collezione, quando pesca un pivot nel primo o nell'ultimo 25\%, non si ha un buon progresso. Questi sono i punti dove uno dei due array risulta di lunghezza maggiore del 75\%. 
+Se invece si pesca un pivot nell'inter allo 25\%-75\%, ha uno split buono. Dividendo l'array in quarti, sono presenti 4 sezioni di lunghezza uguale, due delle quali portano ad un buon pivot, e le altre due portano ad un pivot non buono.
+Quindi la probabilità di ottenere un buon pivot è esattamente del 50\%.
+Quindi il valore atteso di rimanere su una stessa fase, equivale al valore atteso di estrarre testa da un lancio di una moneta perfettamente bilanciata, quante volte è necessario lanciarla per ottenere un valore.
+Si rappresenta dalla variabile aleatoria $\mathcal{N}$:
+\begin{gather*}
+    E[\mathcal{N}]=\sum_{n=1}^\infty n\frac{1}{2^n}
+\end{gather*}
+Risolvere questa sommatoria richiede manipolazioni matematiche più complesse, quindi si esprime come:
+\begin{gather*}
+    E[\mathcal{N}]=1+\frac{1}{2}E[\mathcal{N}]
+\end{gather*}
+Poiché o si è ottenuto il valore atteso, oppure nel 50\% dei casi si è di nuovo nella situazione di partenza, dato che non ha memoria. Quindi si ha:
+\begin{gather}
+    E[\mathcal{N}]=2
+\end{gather}
+
+Si ritorna alla disequazione di partenza:
+\begin{gather*}
+    E[\mathcal{T}(n)]\leq E\left[cn\sum_{j}\left(\frac{3}{4}\right)^j\mathcal{X}_j\right]=cn\sum_{j}\left(\frac{3}{4}\right)^j\overbrace{E\left[\mathcal{X}_j\right]}^{\leq2}\leq 2cn\sum_j\underbrace{\left(\frac{3}{4}\right)^j}_4=8cn=O(n) 
+\end{gather*}
+
+Questa è l'analisi analoga per dimostrare il tempo di esecuzione atteso del QuickSort
+
+
+L'algoritmo PickSelect è un algoritmo per calcolare il mediano in tempo lineare, partendo dal QuickSelect, ma selezionando un pivot in tempo lineare, rimuovendo abbastanza elementi per avere prestazioni nel caso peggiore in tempo lineare $O(n)$.
+
+L'unica differenza è l'algoritmo che determina il pivot.
+\begin{itemize}
+    \item Se l'array ha al massimo 5 elementi, si prende un qualsiasi elemento di $L$
+    \item Altrimenti divide l'array in $\omega$ sotto-array al massimo di $5$ elementi, $L_1,\cdots,L_\omega$. Ognuno di questi sotto-array viene ordinato, si crea un nuovo array $L^*$, composto dai mediani di tutti questi sotto-array $L_i[3]$. A questo punto calcola con lo stesso algoritmo PickSelect il mediano di questa lista $L^*$, di ordine $\omega/2$.
+\end{itemize}
+
+Questo algoritmo viene conosciuto come il mediano dei mediani. 
+Riordinando le liste in ordine crescente, e poiché si sceglie il mediano di queste liste, la metà dei mediani di queste liste sono minori del mediano dei mediani, analogamente l'altra metà è maggiore del mediano dei mediani. 
+Questo elemento ha delle proprietà buona, utile per questo algoritmo.
+
+Se la dimensione del problema è piccola, si può calcolare qualunque ordine statistico in tempo costante. Altrimenti bisogna effettuare una ricorsione sulla lista di mediani, di dimensione $n/5$, mentre l'altra ricorsione su $7n/10$ non è di facile interpretazione. Inoltre, si effettua un lavoro di tempo lineare ad ogni ricorsione.
+
+\begin{gather*}
+    T(n)=\begin{cases}
+        d&n\leq 5\\
+        \displaystyle T\left(\left\lceil\frac{n}{5}\right\rceil\right)+T\left(\left\lceil\frac{7n}{10}\right\rceil\right)+cn&n>5
+    \end{cases}
+\end{gather*}
+% Per ottenere il fattore $7n/10$, %% TODO
+
+Supponendo che $T(n)\leq hn$, per una qualche costante $h$, nel caso base si ha $T(n)\leq d\leq hn$, questo vale per $h\geq d$.
+Invece per $n>5$, si ha:
+\begin{gather*}
+    T(n)\leq h\frac{n}{5}+h\frac{7n}{5}+cn=h\frac{9n}{10}+cn\leq hc
+\end{gather*}
+Questo è valido per $h\geq 10c$.
+
+%% TODO
+Quindi questo algoritmo è lineare nel caso peggiore per $h=\max(10c, d)$.
+
+
+Si può generalizzare con liste lunghe $g\geq5$, numero dispari di elementi in ogni gruppo:
+\begin{gather*}
+    T(n)\leq h\frac{n}{g}+h\left(n-\left(\frac{g+1}{2}\frac{n}{2g}\right)\right)+cn\leq hn\\
+    \frac{h}{g}+h\left(1-\frac{g+1}{4g}\right)+c\leq h\\
+    \frac{h}{g}+\frac{h(3g-1)}{4g}+c\leq h
+\end{gather*}
+
+Questo è il tempo di esecuzione generico dell'algoritmo. Ponendo $g=3$, si ottiene:
+\begin{gather*}
+    \frac{h}{3}+\frac{2h}{3}+c\leq h\\
+    h+c\leq h
+\end{gather*}
+Questo porta ad un lavoro ad ogni ricorsione, maggiore del minimo necessario per avere tempo di esecuzione lineare.
+Quando si progetta una procedura ricorsiva, spezzando l'insieme in due sotto-insiemi, i due sotto-insiemi devono essere strettamente di dimensione minore di $n$.
+Con analisi successive con $g=3$, si ha un tempo $n\log n$.
+
+
 \end{document}
