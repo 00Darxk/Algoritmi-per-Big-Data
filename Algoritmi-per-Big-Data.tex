@@ -922,5 +922,98 @@ Questo porta ad un lavoro ad ogni ricorsione, maggiore del minimo necessario per
 Quando si progetta una procedura ricorsiva, spezzando l'insieme in due sotto-insiemi, i due sotto-insiemi devono essere strettamente di dimensione minore di $n$.
 Con analisi successive con $g=3$, si ha un tempo $n\log n$.
 
+\clearpage
+
+\section{Interrogazioni Guidate dalla Distanza}
+
+Queste interrogazioni sono guidate dalla distanza dai punti, sono tipicamente NNS e CP. NNS consiste nell'individuare il punto nel dataset più vicino, simile, ad un punto dato $p$, quindi è necessaria una metrica di similarità, queste metriche per essere utili devono assomigliare ad una distanza euclidea. Questa metrica deve rispettare alle proprietà di identità, simmetria e disuguaglianza triangolare.
+Nel caso specifico di NNS, l'output è un $q\in P$, tale che $\min_{q\in P, q\neq p}\delta(p,q)$, la variante $k$-NNS, individua l'insieme di punti $q_1,\cdots,q_k$, che hanno la massima similarità a $p$, possono essere utili per ulteriori analisi su questi punti simili a $p$.
+In generale in NNS e $k$-NNS, si possono risolvere con i kD-tree arricchendo i nodi con delle informazioni, sul bounding box rettangolare più piccolo che contiene i punti, e l'informazione su quanto è distante il punto della regione dalla regione più distante. Invece di usare i kD-tree si tratterà una tecnica chiamata locality sensitive hashing.
+
+\subsection{Closest Pair}
+
+Si introduce il problema di closest pair in $d$ dimensioni, $\mathbb{R}^d$, si vuole restituire la coppia di punti a distanza minima, l'obiettivo ultimo non è la coppia specifica, ma la distanza:
+\begin{gather*}
+    d(p,q)=\displaystyle\sqrt{\sum_{i=1}^d(x_i(p)-x_i(q))^2}
+\end{gather*}
+
+Questo problema si manifesta in tante applicazioni, robotica, analisi dei dati, classificazione, ed è uno step propedeutico su molti algoritmi dell'analisi dei dati.
+
+Il numero di coppie possibili nell'insieme è $\begin{pmatrix} n\\2\end{pmatrix}$, questo algoritmo naive impiega un tempo $O(dn^2)$, invece si vorrebbe impiegare tempo lineare, il minimo necessario per leggere l'input. In questo caso non si vuole rispondere più volte alle query creando una struttura dati, poiché quest'interrogazione si effettua prima di analizzare i dati, anche se esiste una variante dinamica in cui vengono aggiunti punti.
+
+Il lower bound è $n\log n$, questo dipende dal problema dell'unicità di un elemento, che determina se in una grande collezione di dati è presente un valore ripetuto, il cui lower bound è $\Omega(n\log n)$. Si può usare un algoritmo per trovare la coppia a distanza minima, che risolve il problema dell'unicità di un elemento, se la coppia a distanza minima è zero, allora nel dataset è presente un elemento ripetuto, per cui rappresentano lo stesso algoritmo. Quando si effettua una riduzione, il costo della riduzione va considerato, ma in questo caso, la riduzione è irrilevante poiché l'istanza è la stessa. 
+Sapendo che il caso migliore è $n\log n$, si può ordinare il dataset senza problemi.
+
+
+Si considerano delle ipotesi semplificative, che verranno rimosse in seguito:
+\begin{itemize}
+    \item In $\mathbb{R}$, tutti i punti sono distinti
+    \item In $\mathbb{R}^d, d\geq2$, i punti sono in general position, non si hanno punti allineati per una qualsiasi $x_i$ coordinata
+\end{itemize}
+
+In una dimensione, per individuare i punti a distanza minima si ordinano i punti, e scorrendo l'insieme, la coppia a distanza minima è composta da due punti consecutivi, quindi si considera la distanza con il punto successivo, ogni volta che si migliora si guarda sempre l'elemento ed il successivo. Dopo aver scansionato tutti i punti si ottiene la risposta.
+Il problema è che l'ordinamento non generalizza a tante dimensioni.
+
+Si prova a realizzare un algoritmo divide and conquer su una dimensione per poterlo generalizzare.
+
+%% TODO add img
+
+Si divide l'insieme in due sotto-insiemi $L$ e $R$, si hanno tre casi:
+\begin{enumerate}
+    \item La coppia di punti a distanza minima $(p_1,q_1)$ si trova dentro $L$
+    \item La coppia di punti a distanza minima $(p_2,q_2)$ si trova dentro $R$
+    \item La coppia di punti $(p_3,q_3)$ è composta dall'elemento più a destra in $L$, $p_3$ e l'elemento più a sinistra di $R$, $q_3$
+\end{enumerate}
+
+Questa procedura restituisce la distanza minima, non la coppia a distanza minima. 
+Il punto $p_3$, corrisponde al mediano. Per cui se il dataset ha più di tre punti si calcola il mediano $x_{med}$, usandolo per separare in $L$, $p\leq x_{med}$ e $R$, $p> x_{med}$. Si determina la coppia a distanza minima in $L$ e $R$, $\delta_{L,R}$, e si calcola la distanza tra i punti estremi in $L$ e $R$, $\delta_{LR}$, restituendo il minimo tra questi tre $\min(\delta_L,\delta_R,\delta_{LR})$.
+
+%% TODO add img
+
+Sebbene l'algoritmo si basi sulla concezione di destra e sinistra in una dimensione, si basa su una proprietà sottostante:
+\begin{quotation}
+    Se i punti $(p_3,q_3)$ sono la distanza minima, questi devono essere nell'intorno dell'elemento mediano $x_{med}$ a distanza $\delta=\min(d(p_1,q_1),d(p_2,q_2))$. In quell'intervallo può essere presente al massimo un punto $[x_{med}-\delta,x_{med})$ per $L$ e $(x_{med},x_{med}+\delta]$ per $R$.
+\end{quotation}
+
+Nell'intorno di $x_{med}$ si ha un quantitativo costante di punti, in generale, se non si prende l'estremo $x_{med}$ può essere presente al massimo un punto sul bordo, mentre per $R$ può trovarsi arbitrariamente nell'intervallo. Questa caratteristica si chiama $\delta$-sparsity, la proprietà di uno spazio di avere un numero costante di punti in un segmento di lunghezza $\delta$. Questa proprietà consente di progettare algoritmi efficienti in molti ambiti.
+
+Si vuole generalizzare su due dimensioni, si considera una linea verticale la cui coordinata $x$ corrisponde ad $x_{med}$: $\ell:=x=x_{med}$, si calcola ricorsivamente la coppia a distanza minima in $L$ e $R$, $\delta{L,R}$, a questo punto bisogna calcolare la coppia a distanza minima a cavallo di $\ell$. I punti di interesse si trovano in una fascia definita da $x_{med}$, e $x_{med}\pm\delta$. Questa fascia ha larghezza $2\delta$, ed è sufficiente cercare i candidati a punti a distanza minima in questo intervallo.
+
+%% TODO add img
+
+Il caso peggiore di questo algoritmo è comunque in tempo quadratico, poiché i punti in $L$ e $R$ potrebbero essere distribuiti completamente sulla fascia, essendo distanziati molto su una delle dimensioni. Questo non garantisce di rimuovere alcune delle opzioni, si potrebbe comunque cercare su due insiemi di $n/2$ elementi.
+
+%% ! strippa
+
+La regione monodimensionale aveva una proprietà di sparsity, si vuole dimostrare una proprietà equivalente su due dimensioni su questa $\delta$-strip, la proprietà di $\delta$-sparsity.
+
+Considerando un punto $p$ che si trova dentro la fascia, nella parte sinistra $S_L$, e si considera una circonferenza di raggio $\delta$. Se questo punto $p\in S_L$, è il membro di $S_L$ che costituisce la coppia a distanza minima con un membro di $S_R$, il punto associato deve essere all'interno dell'intersezione tra la circonferenza e $S_R$. 
+
+%% TODO add img
+
+Si considera ora un quadrato di larghezza $2\delta$, centrato verticalmente sulla coordinata $y$ di $p$, la regione di interesse in $S_R$ è compresa dentro al rettangolo, quindi i punti di interesse si trovano dentro questo rettangolo $Q$ di altezza $2\delta$ e larghezza $\delta$.
+
+Si potrebbe cercare i punti in questo rettangolo $Q$ con una query ortogonale, costruendo un range tree in $n\log n$, ed effettuando la query in $\log n+h$, per ogni punto in questo rettangolo, al massimo $n/2$, con un tempo $O(n\log^2 n+nh)$. Questo algoritmo è quindi efficiente solo se $h$ è costante, questa è la proprietà della $\delta$-sparsity che si sta dimostrando. Poiché la query in $n\log n$ avviene nella $\delta$-strip, quindi la parte non ricorsiva, per cui il running time è peggiore del lower bound di $n\log n$.
+
+Si considerano due dimostrazioni, la prima si generalizza a più dimensioni, la seconda ha un bound migliore per due dimensioni. Si disegna un disco di raggio $\delta/2$ intorno ad ogni punto contenuto in $Q$. Questi punti non si sovrappongono, altrimenti si avrebbe $\delta_R<\delta$. L'intersezione più piccola $\lambda$ di un disco ed il rettangolo si realizza quando il disco si trova sul bordo $\pi/4(\delta/2)^2=\lambda$. Questa quantità è un quarto dell'area di questi dischi. Il numero di punti all'interno di $Q$, si ottiene dividendo l'area di $Q$ per l'area $\lambda$:
+\begin{gather*}
+    \displaystyle\left\lfloor\frac{2\delta^2}{\frac{\pi}{4}\left(\frac{\delta}{2}\right)^2}\right\rfloor=\left\lfloor\frac{32}{\pi}\right\rfloor=10
+\end{gather*}
+
+Visivamente il massimo numero di punti è 6, ma la dimostrazione è molto complicata, per cui si dimostra solo per 8 punti. Questa strategia di dimostrazione per \textit{packing argument} si può generalizzare su più dimensioni. Avendo un numero costante dentro $Q$ si potrebbe usare un ORS per individuare i punti, a costo $n\log^2 n$.
+
+Si considera il rettangolo $Q$, si divide in 8 quadrati di lunghezza $\delta/2$. Se fossero presenti due punti in uno stesso quadrato, allora la distanza, massima, tra questi punti sarebbe minore di $\delta/\sqrt{2}<\delta$, ma è stato definito che tutti i punti all'interno di questo rettangolo sono a distanza al più $\delta$, per cui per ogni quadrato può essere presente un solo punto.
+
+A questo punto si definisce il passo non ricorsivo dell'algoritmo senza utilizzare una OCR, in tempo lineare e non $n\log n$. Per ogni punto in $S_L$, si hanno al più otto candidati in $S_R$. Si vorrebbero trovare questi candidati velocemente, effettuando solamente $8\cdots n/2=4n$ confronti, ma comunque una quantità costante per $n$.
+Per trovare queste coppie efficientemente si può effettuare questo passo in una dimensione, proiettando i punti sull'asse $y$. 
+
+Si proiettano sulla linea $\ell$, ordinati rispetto a $y$ e si scandiscono i punti dal basso verso l'alto, cercando i candidati su cui si vuole confrontarsi. Il rettangolo si inserisce orizzontalmente sopra ad ognuno punto, avendo al massimo 8 punti, si confronta solamente con i punti a distanza $y$ minore di $\delta$ nella fascia opposta. È sufficiente il confronto in avanti, poiché tutti i precedenti sono stati scansionati, solo se si considerano sia i punti in $L$ che in $R$.
+Questi punti si trovano nella proiezione su $\ell$, guardando i sette successivi, poiché al massimo otto possono essere presenti nello stesso rettangolo. In questo modo si guarda solamente alla posizione di questi punti nell'array, effettuando per ogni punto 7 confronti, effettuando il passo non ricorsivo in tempo lineare $7n$.
+Questo sotto l'assunzione che si possono proiettare i punti rispetto ad $y$, supponendo che i punti sono stati ordinati precedentemente, scorrendo la sequenza di tutti i punti ed aggiungendoli alla proiezione solamente se si trovano dentro alla fascia $S_{L,R}$.
+La ricorsione è quindi definita da:
+\begin{gather*}
+    T(n)=2T\left\lceil\frac{n}{2}\right\rceil+O(n)\\
+    T(n)=O(n\log n)
+\end{gather*}
 
 \end{document}
