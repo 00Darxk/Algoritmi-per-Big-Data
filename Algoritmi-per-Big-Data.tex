@@ -924,7 +924,7 @@ Con analisi successive con $g=3$, si ha un tempo $n\log n$.
 
 \clearpage
 
-\section{Interrogazioni Guidate dalla Distanza}
+\section{Similarity Detection}
 
 Queste interrogazioni sono guidate dalla distanza dai punti, sono tipicamente NNS e CP. NNS consiste nell'individuare il punto nel dataset più vicino, simile, ad un punto dato $p$, quindi è necessaria una metrica di similarità, queste metriche per essere utili devono assomigliare ad una distanza euclidea. Questa metrica deve rispettare alle proprietà di identità, simmetria e disuguaglianza triangolare.
 Nel caso specifico di NNS, l'output è un $q\in P$, tale che $\min_{q\in P, q\neq p}\delta(p,q)$, la variante $k$-NNS, individua l'insieme di punti $q_1,\cdots,q_k$, che hanno la massima similarità a $p$, possono essere utili per ulteriori analisi su questi punti simili a $p$.
@@ -1015,5 +1015,68 @@ La ricorsione è quindi definita da:
     T(n)=2T\left\lceil\frac{n}{2}\right\rceil+O(n)\\
     T(n)=O(n\log n)
 \end{gather*}
+
+\subsection{Closest pair Multidimensionale}
+
+Sembra essere utile il fatto di risolvere il passo \textit{combine} su una dimensione inferiore, inoltre, il sotto-problema del passo combine soddisfa la condizione di $\delta$-sparsità.
+
+In $\mathbb{R}^d$ un insieme dei punti si dice $\delta$-sparso, se, qualunque si prende un ipercubo $d$-dimensionale di lato $2\delta$, allora il numero di punti del pointset contenuto dentro questo ipercubo è costante $c_d$. Questa quantità dipende dalla dimensione, e dalla metrica con cui si sta analizzando il problema.
+Il problema originale non necessariamente mantiene questa proprietà anche su dimensioni inferiori.
+
+Si considera un dataset in 3 dimensioni, si divide a metà tramite un iperpiano mediano $h:=x_i=median_i(P)$, per una dimensione $i\in[d]$. Si risolve il problema ricorsivamente su entrambe le metà $L$ e $R$, si determina $\delta=\min(\delta_L,\delta_R)$. Ci si discosta dall'iperpiano di separazione di una quantità $\delta$, creando due iperpiani $S_{L,R}$, questo insieme di punti è $\delta$-sparso. Analogamente al caso bidimensionale, si dimostra la $\delta$-sparsità anche per questo fascio, questo permette di utilizzare procedure apposite per trovare la coppia di punti a distanza minima, o la distanza minima. Questo problema d'ora in poi verrà chiamato il problema sparso, \textit{The Sparse Problem}.
+
+Si utilizza la stessa argomentazione di packing, si considera un ipercubo $Q$, con la proprietà di essere centrato in un punto $P$ in $S_L$, analogamente per un punto in $S_R$, di lato $2\delta$. Si considera l'insieme $X$ di punti contenuti nell'intersezione tra l'ipercubo $Q$ e $S_R$. Si considera ora per ogni punto in $X$ una ipersfera $B$ di raggio $\delta/2$. Nessuna di queste ipersfere può sovrapporsi, altrimenti si avrebbe un valore $\delta$ sbagliato.
+
+Il volume di $Q$ è dato da $\mu=(2\delta)^d$, il volume dell'ipersfera è dato da $B:\rho=1/k_d(\delta/2)^d$, per una costante $k_d$, che dipende dalla dimensione $d$. Considerando una ipersfera centrata in un vertice di un ipercubo, in due dimensioni questo corrisponde ad $1/4$ dell'area della sfera, in tre dimensioni $1/8$, in generale $1/2^d$, per cui sapendo che due punti sono al minimo distanti $\delta$, il numero massimo di ipersfera all'interno di $Q$ è dato da:
+\begin{gather*}
+    \displaystyle\frac{\mu}{\rho/2^d}=k_d\frac{(2\delta)^d}{\left(\frac{\delta}{2}\right)^2\left(\frac{1}{2}\right)^d}=k_d2^{3d}
+\end{gather*}
+
+Questa quantità è quindi semplicemente una costante che dipende dalla dimensione.
+
+A questo punto si vuole determinare un algoritmo per risolvere il problema sparso di $S$ in un tempo $O(c_dn\log^{d-2}n)$, dove $c_d$ è una costante che dipende dalla dimensione. Questo produce una ricorsione $T(n)=2T\lceil n/2\rceil+\mathcal{O}_d(n\log^{d-2}n)+\mathcal{O}_d(n)$, per un tempo totale di $\mathcal{O}(n\log^{d-1}n)$.
+Da questa soluzione si può arrivare ad una soluzione in tempo indipendente dalla dimensione.
+
+Il passo combine viene effettuato su una dimensione inferiore, proiettando i punti di $S$ in $h$, considerando $S'$ l'insieme di punti proiettati in una dimensione inferiore, essendo i punti in $S$ $\delta$-sparsi, anche la loro proiezione su $h$ è $\delta$-sparsa. Una volta che si è proiettato il problema su una dimensione inferiore, si può attaccare con due strategie diverse.
+
+Si può usare ORS, effettuando una range search in $S'$ su $\mathbb{R}^{d-1}$, generando un layered range tree su $S'$ in tempo $\mathcal{O}(n\log^{d-2}n)$. Per ogni punto in $p\in S'$ si ottengono i punti nell'ipercubo $d-1$ dimensionale $Q$ centrato su $p$ di lato $2\delta$ in tempo $\mathcal{O}(c_d+\log^{d-2}n)$, dati questi punti si calcola la distanza minima $\delta_p$ tra i punti e $p$, ed in caso si aggiorna $\delta_{LR}$.
+
+L'algoritmo è il seguente:
+\begin{itemize}
+    \item Il layered range trees si potrebbe costruire solo una volta all'esterno della procedura per risolvere il problema sparso su $S'$
+    \item Dopo aver costruito $T$ ed inizializzato $\delta_{LR}=\infty$ si scorre su ogni punto $p\in S'$:
+    \begin{itemize}
+        \item Si crea l'ipercubo $Q=[x_1(p)-\delta,x_1(p)+\delta]\times\cdots\times[x_{d-1}(p)-\delta,x_{d-1}(p)+\delta]$
+        \item Si calcolano i punti $X$ con una range query su $T$ e range $Q$
+        \item Per ogni punto $q\in X$, si controlla se $p,q$ sono su lati diversi, ed in caso si aggiorna $\delta_{LR}=\min(\delta_{LR},d(p,q))$
+    \end{itemize}
+    \item Viene restituito $\delta_{LR}$
+\end{itemize}
+
+Un'altra soluzione si basa sulla tecnica di divide and conquer multidimensionale. Si risolve il problema in forma puramente ricorsiva, il numero di coppie da confrontare sono $\mathcal{O}(c_dn)$, tuttavia, nel caso bidimensionale si può effettuare un numero lineare di confronti, in più dimensioni questo non è più il caso, non c'è nessuna soluzione nota che è in grado di risolverlo con uno sforzo lineare. 
+L'algoritmo comincia allo stesso modo, dividendo lo spazio in $S_{1,2}$, tramite un iperpiano mediano $\pi$, questi oggetti sono diversi da $S_{L,R}$ e $h$. Poiché il problema di partenza era $\delta$-sparso, lo sono anche i sotto-problemi $S_{1,2}$. Ricorsivamente si lavora su $S_1$ e $S_2$ per trovare la coppia di punti a distanza minima in $\mathbb{R}^d$. Si proiettano su $\pi$ tutti i punti che si trovano a distanza $\delta$ dal piano di taglio $\pi$, creando l'insieme di punti $(d-1)$-dimensionale in $S'$. L'insieme $S'$ è anch'esso $\delta$-sparso, per cui soddisfa le condizioni per applicare nuovamente la ricorsione $\mathbb{R}^{d-1}$.
+Si hanno tre chiamate ricorsive, due $d$-dimensionali su $S_1$ e $S_2$, ed una $(d-1)$-dimensionale su $S'$.
+Si determina il tempo tramite la ricorrenza $S(n,k)$, dove $k$ è la dimensione, ed $n$ il numero di punti, la dipendenza da $d$ corrisponde alla dimensione iniziale:
+\begin{gather*}
+    S(n,k)=\begin{cases}
+        \mathcal{O}(1)&n=1\\
+        \mathcal{O}_d(n\log n)&k\leq 2\\
+        2S(n/2,k)+S(n,k-1)+\mathcal{O}(n)&k>2
+    \end{cases}
+\end{gather*}
+
+Quando si arriva su due dimensioni, i confronti non si possono effettuare in due dimensioni, poiché devono considerare la metrica di partenza, per cui questi confronti dipendono dalla dimensione originale. Questo problema verrà lanciato con $k=d$.
+
+
+Si utilizza questo algoritmo nel passo combine della ricerca di closest pair, dopo aver determinato $\delta=\min(\delta_L,\delta_R)$ ed ottenuto $S_L$ e $S_R$, si considera $S=S_L\cup S_R$, questo è $\delta$-sparso. A questo punto si proietta sull'iperpiano mediano $h$ ottenendo $S'$, anch'esso $\delta$-sparso su $d-1$ dimensioni. Si applica la soluzione completamente ricorsiva del problema sparso su questo insieme $S'$. Per cui il tempo di esecuzione dell'algoritmo si ottiene dalla ricorsione:
+\begin{align*}
+    T(n,d)&=2T(n/2,d)+S(n,d-1)+\mathcal{O}(n)\\
+    &=2T(n/2,d)+\mathcal{O}_d(n\log^{d-2}n)+\mathcal{O}(n)\\
+    &=\mathcal{O}_d(n\log^{d-1}n)
+\end{align*}
+
+Quest'utilizzo massivo della ricorsione da il nome all'algoritmo, multidimensional divide and conquer, ricorrendo sul numero di punti e la dimensione.
+
+% *** accenno su come si possa completamente liberarsi dalla dipendenza dalla dimensione
 
 \end{document}
