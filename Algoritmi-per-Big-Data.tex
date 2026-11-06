@@ -1079,4 +1079,84 @@ Quest'utilizzo massivo della ricorsione da il nome all'algoritmo, multidimension
 
 % *** accenno su come si possa completamente liberarsi dalla dipendenza dalla dimensione
 
+\subsection{Locality-Sensitive Hashing}
+
+%% TODO add 3/11/26
+
+Una famiglia $\mathcal{H}$ di funzioni di hash è $(d_1,d_2,p_1,p_2)$-sensitive, o Locality-Sensitive (LS), se per ogni $h\in\mathcal{H}$, e per ogni $x,y\in S$:
+\begin{itemize}
+    \item Se $d(x,y)\leq d_1$, una coppia di oggetti è vicina, allora la probabilità di collisione deve essere alta $\Pr[h(x)=h(y)]\leq p_1$
+    \item Mentre se sono distanti $d(x,y)\geq d_2$, la probabilità di collisione deve essere bassa $\Pr[h(x)=h(y)]\geq p_2$
+\end{itemize}
+
+Con una famiglia di funzioni di hash che sono Locality-Sensitive, si possono utilizzare per il Locality-Sensitive Hashing, questa è l'unica proprietà necessaria per il LSH, è sufficiente generare una funzione di hash che sia LS. 
+
+Rappresentando graficamente la distanza e la probabilità, si osservano i due spazi di probabilità alta e bassa, mentre per lo spazio centrale tra $d_1$ e $d_2$ e $p_1$ e $p_2$, si ha una regione di incertezza, non è di interesse la distribuzione in questa regione. Tuttavia, deve comunque essere una curva realistica, che colleghi le due regioni note in modo monotono decrescente.
+
+%% TODO add img
+
+Rispetto alle analisi precedenti, il grafico è riflesso, poiché mentre prima si analizzava la similarità, qui si considera la distanza. L'obiettivo è di ottenere una $S-$curve, quando si riduce la distanza tra $d_1$ e $d_2$, aumenta l'incertezza. Quando si vuole determinare il comportamento in spazi molto piccoli, la probabilità di essere corretti diminuisce.
+Si vorrebbe mantenere il comportamento rilevato, riducendo l'incertezza. È possibile ridurre la probabilità $p_1$ ed aumentare la probabilità $p_2$, mantenendo l'incertezza, senza diminuire la distanza tra $d_1$ e $d_2$.
+
+Questo ragionamento funziona sempre se si ha una metrica, con il quale si pu definire una metrica LS, non necessariamente la distanza, infatti per molte metriche esiste la possibilità di creare funzioni LS, con valori che dipendono da parametri.
+
+Si utilizza la distanza di Jaccard $d$, uno spazio $S$, e la famiglia $\mathcal{H}$ di funzioni minhash. Considerando che $\Pr[h(X)=h(Y)]=SIM(X,Y)=1-d(X,Y)$, ovvero la similarità è complementare della distanza.
+Si considera un qualsiasi valore $d_1\in[0,1]$, allora se $d(X,Y)\leq d_1$, la similarità è data da $SIM(X,Y)>1-d_1$. Analogamente, considerando un valore $d_2>d_1\in[0,1]$, se $d(X,Y)\geq d_2$, allora la similarità sarà $SIM(X,Y)<1-d_2$.
+Essendo la similarità pari alla probabilità, la famiglia di funzioni minhash è $(d_1,d_2,1-d_1,1-d_2)$-sensitive, per qualsiasi valore $0\leq d_1\leq d_2\leq1$.
+
+La famiglia lascia completamente ignoto quello che avviene tra i due valori di distanza, quindi c'è una qualche possibilità di falsi positivi, ma non avendo alcuna garanzia sulla funzione di probabilità, non è possibile determinare quanti falsi positivi. 
+Tuttavia, con la strategia della separazione in bande, è possibile amplificare la funzione per le funzioni di minhash.
+
+Si vuole quindi amplificare il comportamento di funzioni di minhash, usando le AND ed OR costruzioni. Considerando una famiglia LS $\mathcal{H}$, e si considera un intero positivo $r$. Si costruisce una nuova famiglia di funzioni $\mathcal{F}$ a partire dalle funzioni dentro $\mathcal{H}$:
+\begin{itemize}
+    \item Ogni funzione in $f\in\mathcal{F}$ è composta da $r$ funzioni in $\mathcal{H}$, tale che $f=(h_1,\cdots,h_r)$
+    \item $f(x)=f(y)$, se e solo se tutte le funzioni corrispondenti in $\mathcal{H}$ hanno anch'esse una collisione $h_i(x)=h_i(y)\forall i\in[r]$
+\end{itemize}
+
+Se $\mathcal{H}$ è LS, allora $\mathcal{F}$ è $(d_1,d_2,(p_1)^r,(p_2)^r)$, le permutazioni sono estratte casualmente, dalla collezione $\mathcal{H}$, quindi sono indipendenti, e la probabilità di eventi indipendenti verificati simultaneamente è semplicemente il prodotto tra tutte queste probabilità.
+Questa famiglia di funzioni abbassa la probabilità di identificare le coppie lontane, abbassando i falsi positivi, ma aumentano i falsi negativi, poiché diminuisce la probabilità di identificare coppie di insiemi simili. 
+
+
+Ora si costruisce analogamente una famiglia di funzioni $\mathcal{F}$, utilizzando la OR costruzione, considerando un valore intero positivo $b$:
+\begin{itemize}
+    \item Ogni funzione in $f\in\mathcal{F}$ è composta da $b$ funzioni in $\mathcal{H}$, tale che $f=(h_1,\cdots,h_b)$
+    \item $f(x)=f(y)$, se e solo se almeno uno dei confronti per le funzioni in $\mathcal{H}$ ha successo: $h_i(x)=h_i(y)$ per qualche $i\in[b]$
+\end{itemize}
+
+Partendo da una famiglia $\mathcal{H}$ LS, la famiglia $\mathcal{F}$ costruita con la OR costruzione è $(d_1,d_2,1-(1-p_1)^b,1-(1-p_2)^b)$-sensitive. Questi valori di probabilità salgono, poiché si aggregano più funzioni, di cui solo una è sufficiente per individuare una collisione. Aumentando la probabilità diminuiscono i falsi negativi, ma aumentano i falsi positivi.
+
+Queste funzioni sono estratte casualmente, la probabilità che su una specifica banda non si abbia coincidenza tra le funzioni $h_i(x)\neq h_i(y)$ è data da $1-p_{1,2}$. Essendo eventi indipendenti, la probabilità che ognuna di queste funzioni non abbia coincidenza è dato da $(1-p_{1,2})^b$, per cui la probabilità che almeno uno di questi confronti abbia avuto successo è il complementare di questo  $1-(1-p_{1,2})^b$.
+
+
+
+Si parte comunque da valori di $p_1$ e $p_2$, tali che $p_1<p_2$, dove la probabilità di identificare coppie simili è maggiore di identificare coppie dissimili, quindi scegliendo valori di $r$ correttamente si può spingere la probabilità di $p_2$ verso zero, mentre si avvicina $p_1$ ad uno.
+Analogamente, scegliendo un appropriato valore di $b$, $p_1$ aumenta più velocemente di $p_2$, quindi si può aumentare l'efficacia senza aumentare i falsi positivi.
+
+%% TODO add img eg desmos graph
+
+Si possono combinare le AND e OR costruzioni per migliorare questa funzione. Nel momento in cui si creano queste costruzioni, si invocano tante volte le funzioni in $\mathcal{H}$, quindi si paga un costo aggiuntivo proporzionale di $b$ o $r$. Si paga questo incremento computazionale con l'abilità di modificare le probabilità arbitrariamente.
+
+% La Jaccard similarity è talmente simili che coincide con la probabilità di collisione.
+
+%% TODO use \stackrel
+Supponendo di realizzare una $r$-way AND costruzione ed una $b$-way OR costruzione successivamente:
+\begin{gather*}
+    \mathcal{H}\overbrace{\rightarrow}^{\text{AND}}_{p\to p^r}\mathcal{F}'\overbrace{\rightarrow}^{\text{OR}}_{p'\to 1-(1-p^r)^b}\mathcal{F}''
+\end{gather*}
+
+Analogamente, effettuando una OR-AND costruzione si ha:
+\begin{gather*}
+    \mathcal{H}\overbrace{\rightarrow}^{\text{OR}}_{p\to 1-(1-p)^b}\mathcal{F}'\overbrace{\rightarrow}^{\text{AND}}_{p'\to (1-(1-p)^b)^r}\mathcal{F}''
+\end{gather*}
+
+Applicando ad una combinazione AND-OR una combinazione OR-AND, si aumenta notevolmente l'efficacia, ma si hanno $r\cdot b\cdot b'\cdot r'$ invocazioni delle funzioni di partenza, per ogni invocazione.
+
+%% TODO add img
+
+Si può amplificare il comportamento nel modo corretto, per ogni $S-$curve $1-(1-p^r)^b$, si considera un limite $t$, per il quale $1-(1-t^r)^b=t$, ovvero di probabilità per cui l'efficacia rimane costante. Considerando questo valore di soglia, tutte le probabilità al di sopra vengono spinte verso l'alto, e tutte quelle inferiori vengono spinte verso il basso. La soglia è il valore di intersezione tra la curva e la retta con pendenza unitaria.
+
+
+Nel momento in cui si trasformano questi oggetti in vettori, si usa la coseno similarità, tra gli angoli dei vettori, quindi è possibile applicare le stesse strategie anche su questi spazi vettoriali per risolvere il problema NNS. 
+Esistono altri tipi di similarità, distanza tra stringhe, etc...
+
 \end{document}
