@@ -1058,10 +1058,10 @@ L'algoritmo comincia allo stesso modo, dividendo lo spazio in $S_{1,2}$, tramite
 Si hanno tre chiamate ricorsive, due $d$-dimensionali su $S_1$ e $S_2$, ed una $(d-1)$-dimensionale su $S'$.
 Si determina il tempo tramite la ricorrenza $S(n,k)$, dove $k$ è la dimensione, ed $n$ il numero di punti, la dipendenza da $d$ corrisponde alla dimensione iniziale:
 \begin{gather*}
-    S(n,k)=\begin{cases}
+    T_{sp}(n,k)=\begin{cases}
         \mathcal{O}(1)&n=1\\
         \mathcal{O}_d(n\log n)&k\leq 2\\
-        2S(n/2,k)+S(n,k-1)+\mathcal{O}(n)&k>2
+        2T_{sp}(n/2,k)+T_{sp}(n,k-1)+\mathcal{O}(n)&k>2
     \end{cases}
 \end{gather*}
 
@@ -1070,20 +1070,296 @@ Quando si arriva su due dimensioni, i confronti non si possono effettuare in due
 
 Si utilizza questo algoritmo nel passo combine della ricerca di closest pair, dopo aver determinato $\delta=\min(\delta_L,\delta_R)$ ed ottenuto $S_L$ e $S_R$, si considera $S=S_L\cup S_R$, questo è $\delta$-sparso. A questo punto si proietta sull'iperpiano mediano $h$ ottenendo $S'$, anch'esso $\delta$-sparso su $d-1$ dimensioni. Si applica la soluzione completamente ricorsiva del problema sparso su questo insieme $S'$. Per cui il tempo di esecuzione dell'algoritmo si ottiene dalla ricorsione:
 \begin{align*}
-    T(n,d)&=2T(n/2,d)+S(n,d-1)+\mathcal{O}(n)\\
-    &=2T(n/2,d)+\mathcal{O}_d(n\log^{d-2}n)+\mathcal{O}(n)\\
-    &=\mathcal{O}_d(n\log^{d-1}n)
+    T_{sp}(n,d)&=2T_{sp}(n/2,d)+T_{sp}(n,d-1)+\mathcal{O}(n)\\
+    &=2T_{sp}(n/2,d)+\mathcal{O}_d(n\log^{d-2}n)+\mathcal{O}(n)\\
+    &=\mathcal{O}_d(n\log^{d-2}n)
 \end{align*}
 
 Quest'utilizzo massivo della ricorsione da il nome all'algoritmo, multidimensional divide and conquer, ricorrendo sul numero di punti e la dimensione.
 
 % *** accenno su come si possa completamente liberarsi dalla dipendenza dalla dimensione
 
+% ** 
+%% * recap
+
+Il problema sparso si può risolvere in maniera completamente ricorsiva, senza fare ricorso a strutture dati, partendo da un insieme $S$ $\delta$-sparso in $\mathbb{R}^d$, dividendolo in due iperpiani $S_1$ e $S_2$, anch'essi $\delta$-sparsi, ricorrendo su questi due iperspazi in $\mathbb{R}^d$, in seguito si proiettano tutti i punti sull'iperpiano mediano $\pi$, potendo ricorrere in $\mathbb{R}^{d-1}$, poiché la proiezione mantiene la $\delta$-sparsità dei punti. Questo risolve in modo ricorsivo $S'$ in $\mathbb{R}^{d-1}$. 
+In questo modo si ottiene un tempo di esecuzione in $\mathcal{O}_d(n\log^{d-2}n)$, tuttavia è comunque possibile liberarsi completamente della dipendenza dalla dimensione.
+Si considera il seguente teorema:
+\begin{quotation}
+    Dato un iperpiano $\delta$-sparso $S\subseteq\mathbb{R}^d$, esiste un iperpiano $\pi$, normale per qualche asse, tale che divide $S$ in $S_1$ e $S_2$, in modo che:
+    \begin{itemize}
+        \item La cardinalità di questi sotto-insiemi è data da: $|S_1|,|S_2|\geq\frac{n}{4d}$. Un lower bound su entrambi gli insiemi produce un upper bound, essendo questi due insiemi complementari
+        \item Il numero di punti che si trovano a distanza $\delta$ da $\pi$ è al massimo $dc_dn^{1-1/d}$
+        \item Questo iperpiano $\pi$, può essere calcolato in tempo lineare $\mathcal{O}_d(dn)$
+    \end{itemize}
+\end{quotation}
+
+Nei casi base il problema sparso rimane uguale, ma nel passo ricorsivo diventa più complesso:
+\begin{gather*}
+    T_{sp}(n,k)=\begin{cases}
+        \mathcal{O}(1)&n=1\\
+        \mathcal{O}_d(n\log n)&k\leq 2\\
+        T_{sp}(n,k) \leq T_{sp}\left(\frac{n}{4k},k\right) + T_{sp}\left(\left[1-\frac{1}{4k}\right]n,k\right)+\mathcal{O}(kn) T_{sp}(kcn^{1-1/k},k-1)&k>2
+    \end{cases}
+\end{gather*}
+
+Il caso peggiore nelle ricorrenze si ha nel caso peggiore della chiamata ricorsiva, le due chiamate ricorsive chiamate per risolvere il problema sparso nell'iperpiano di taglio, ricorre su una dimensione $n/4k$ uno, e $n-n/4k$ l'altro, si aggiunge il tempo per ottenere l'iperpiano $\mathcal{O}(kn)$, e si proietta su una dimensione inferiore per risolverlo su $\pi$, diminuendo il numero di punti $T_{sp}(kcn^{1-1/k},k-1)$. 
+
+Il numero di punti decrescono in maniera significativa su ogni metà, una frazione di tutti i punti, inoltre, si ricorre su dimensioni inferiori su un numero di punti limitati.
+
+Questo produce un tempo di esecuzione logaritmico $T_{sp}(n,k)=\mathcal{O}_d(n\log n)$.
+
+Inserendo questa procedura per il problema sparso, per il problema di CP, la complessità diventa $\mathcal{O}(n\log^2n)$, dove la dipendenza delle dimensione è costante, non è un esponente. Si può migliorare ancora questa soluzione, per rimuovere il quadrato $\mathcal{O}_d(n\log n)$.
+
+Si dimostra questo teorema per $d=2$, quindi bisogna individuare una linea $\ell$, normale ad uno degli assi, tale che divide $S$ in $S_1$ e $S_2$:
+\begin{itemize}
+    \item $|S_1|,|S_2|\geq\frac{n}/8$
+    \item Il numero di punti a distanza $\delta$ da $\ell$ è al massimo $2c\sqrt{n}$
+    \item $\ell$ può essere determinata in tempo $\mathcal{O}(n)$ 
+\end{itemize}
+
+La costante $c$ è la quantità di punti in un'unità di volume, un quadrato di lato $2\delta$, sono presenti al massimo 16 punti:
+\begin{gather*}
+    \frac{c}{4\delta^2}
+\end{gather*}
+Questo concetto è utile, dato che è possibile definire una misura di quantità in funzione dell'area, o volume, e si può parlare della densità dei punti in questo spazio. La misura di densità sarà più utile.
+
+
+Si dimostra per assurdo, supponendo non esista una linea verticale o orizzontale che soddisfa queste condizioni. Si considera una separazione del piano in tre regioni, usando due linee parallel, $L_X$, $C_X$ e $R_X$, tali che $L_X$ e $R_X$ contengono al massimo $\lceil n/8\rceil$, e $C_X$ al massimo $\lfloor 3n/4\rfloor$ punti. Ogni fascia centrata su una qualsiasi linea $T$ in $C_X$ contenente $2c\sqrt{n}$, ha dimensione minore di $2\delta$, altrimenti $T$ soddisferebbe la condizione. 
+Per cui si realizza un insieme di linee parallele, il cui segmento centrato intorno alla retta e proiettato sull'asse $x$ contiene esattamente $2c\sqrt{n}$. Ognuno di questi segmenti è lungo meno di $2\delta$, quindi tutte queste linee sono a distanza minore di $2\delta$ tra di loro.
+
+Scorrendo da sinistra verso destra si contano i punti e appena si contano $2c\sqrt{n}$ punti si calcola la distanza tra i punti più estremi, e questa è minore di $2\delta$ per ipotesi. Quindi l'insieme $C_X$ è sparsamente popolato. Affinché questo sia vero è necessario un upper bound sulla larghezza di $C_X$, dato che la proiezione è compatta.
+
+Sapendo quanti sono i punti all'interno $3n/4$, e sapendo che ogni gruppo proietta su una regione di $2\delta$, si dividono i punti in $C_X$ per il numero di punti in ogni regione:
+\begin{gather*}
+    width(C_X)\leq\frac{3n/4}{2c\sqrt{n}}\cdot2\delta=\frac{3\sqrt{n}}{4c}\delta
+\end{gather*}
+
+Lo stesso ragionamento si può applicare considerando una diversa suddivisione dello spazio:
+\begin{gather*}
+    width(C_Y)\leq\frac{3n/4}{2c\sqrt{n}}\cdot2\delta=\frac{3\sqrt{n}}{4c}\delta
+\end{gather*}
+La larghezza e l'altezza della regione è limitata dalla dimensione di $\delta$ ed il numero di punti, quindi è nota l'area della regione $C_{YX}=C_X\cap C_Y$:
+\begin{gather*}
+    \left(\frac{3\sqrt{n}}{4c}\delta\right)=\frac{9n\delta^2}{16c^2}
+\end{gather*}
+
+Data l'area ed il numero di punti, si può ottenere la densità in questa regione, moltiplicando l'area per la densità si ottiene:
+\begin{gather*}
+    \frac{9n\delta^2}{16c^2}\cdot\frac{c}{4\delta^2}=\frac{9n}{64c}
+\end{gather*}
+
+Tuttavia, per ipotesi in $L_{X,Y}$ e $R_{X,Y}$ sono presenti al massimo $n/8$ punti, quindi la regione $C_{XY}$ deve contenere almeno $n/2$ punti, questa è una contraddizione, essendo $c\geq1$, quindi deve esistere una linea verticale o orizzontale che spezza l'insieme di punti sotto le condizioni iniziali.
+
+Per individuarla in tempo lineare si processano i punti da sinistra a destra, mantenendo un array a capienza al più $2c\sqrt{n}$, aggiornando la distanza tra i punti più estremi. Si scorrono i punti orizzontalmente e verticalmente, trovando sempre la linea poiché deve esistere. Si può dimostrare su più dimensioni, arrivando allo stesso assurdo di un ipercubo, contemporaneamente molto sparso e molto denso.
+
 \subsection{Locality-Sensitive Hashing}
 
-%% TODO add 3/11/26
+Il problema di similarity detection consiste nel trovare item simili in un dataset, è utile per esempio in dataset di immagini, cercare immagini simili per estenderle, unirle o rimuovere elementi.
 
-Una famiglia $\mathcal{H}$ di funzioni di hash è $(d_1,d_2,p_1,p_2)$-sensitive, o Locality-Sensitive (LS), se per ogni $h\in\mathcal{H}$, e per ogni $x,y\in S$:
+In realtà il problema di trovare elementi simili in un dataset è importante in problemi di data-mining, questo problema si traduce in un NNS in dimensioni superiori.
+Si può usare per raggruppare in categorie elementi, come pagine web in base agli argomenti trattati, assimilare prodotti per offrirli ad un cliente o categorizzare clienti simili. Oppure identificare pazienti con storie simili, per scegliere i trattamenti più adeguati. Oppure risolvere entità in un database, con dei record che si riferiscono ad altri elementi.
+
+
+Due oggetti sono simili, neighbor in qualche spazio, se hanno una piccola distanza tra di loro. In contesti diversi interessano distanze diverse, ci si focalizza sulla distanza di Jaccard.
+Il problema che si vuole studiare è il seguente:
+\begin{quotation}
+    Dato un insieme di punti $\mathbb{R}^k$, ed una qualche misura di distanza $d:P\times P\to\mathbb{R}_{\geq0}$, ed una soglia $t$, tale che si vogliono trovare tutte le coppie di punti $(x_i,x_j)\in P$, tali che la loro distanza sia minore della soglia $d(x_i,x_j)\leq t$.
+\end{quotation}
+
+Non si vogliono restituire i punti, semplicemente si determinano le distanze, si ha una struttura dati che può restituire questi elementi. Una soluzione semplice richiede di visitare tutti i punti per ogni punto, quindi quadratico. Tuttavia è possibile ottenere una soluzione in tempo lineare $\mathcal{O}_k(N)$, approssimativa, non in forma esatta, ma con una probabilità per i falsi negativi e positivi.
+
+Tanti problemi di identificazione di entità simili ricadono al problema di identificare insiemi simili, per esempio i motori di ricerca devono poter ignorare i mirror o mirror approssimati per una pagina web, oppure nei siti di informazione, è utile di proporre ad un utente tante pagine che raccontano la stessa storia. Da un lato si hanno tante coppie di insieme. Questi insiemi anche singolarmente possono essere molto grandi, quindi non possono essere contenuti in memoria centrale.
+
+\subsubsection{Distanza di Jaccard}
+
+Per ogni applicazione reale bisogna definire opportunamente il tipo di distanza, quindi la distanza di interesse è la similarità di Jaccard, questa è definita come la dimensione dell'intersezione di due insiemi, in rapporto con la dimensione dell'unione:
+\begin{gather*}
+    J(S_i,S_j)=\frac{|S_i\cap S_j|}{|S_i\cup S_j|}
+\end{gather*}
+
+Quando gli insiemi sono identici il risultato è uno, mentre se sono disgiunti, l'intersezione è nulla, quindi la similarità è zero. La dissimilarità o distanza di Jaccard è definita come l'opposto della similarità $d(S_i,S_j)=1-J(S_i,S_j)$
+
+Bisogna dimostrare che la funzione di similarità considerata sia una metrica di distanza. Una funzione $d:P\times P\to\mathbb{R}$ si definisce metrica di distanza in $P$ se mappa i punti a numeri reali tale che:
+\begin{itemize}
+    \item La distanza non è negativa: $d(X,Y)\geq0$
+    \item $d(X,Y)=0$ se e solo se $X=Y$, solo se gli elementi coincidono
+    \item La distanza è simmetrica $d(X,Y)=d(Y,X)$
+    \item Vale la disuguaglianza triangolare $d(X,Y)\leq d(X,Z)+d(Z,Y)$
+\end{itemize}
+
+Dato un insieme di punti e considerando una distanza metrica, questo insieme si chiama spazio metrico.
+Per definizione della similarità di Jaccard, essendo l'unione al massimo uguale all'intersezione si ha $J(X,Y)\leq1$, quindi $d(X,Y)=1-J(X,Y)\geq0$, la similarità di Jaccard è pari ad uno solamente se l'unione è uguale all'intersezione, quindi solamente se $X=Y$, sia l'intersezione che l'unione sono simmetriche, quindi vale anche la proprietà della simmetria.
+Con le proprietà note, è difficile dimostrare la disuguaglianza triangolare, quindi si analizzerà prima questa distanza per dimostrare in seguito la proprietà. 
+
+\subsubsection{Embedding in Vettori Booleani}
+
+Per effettuare una NN classificazione si hanno una serie di passi:
+\begin{itemize}
+    \item In molti contesti gli insiemi vanno costruiti, convertendoli da oggetti di partenza
+    \item Si convertono gli insiemi in vettori booleani in $k$ dimensioni: $\{0,1\}^k$
+    \item Dai vettori booleani di $k$ vettori si convertono in vettori di interi di dimensione inferiore, mantenendo la similarità
+    \item Alla fine si può usare una tecnica di Locality-Sensitive Hashing le coppie di vettori compressi simili, candidati per identificare le coppie di insiemi simili.
+\end{itemize}
+
+Per convertire documenti in vettori si ha una tecnica chiamata shingling, o $k$-shingle, questa è una sequenza di $k$ caratteri che compaiono nel documento. Dei documenti simili avranno molti shingle in comune.
+Sostituire una parola ha un effetto solamente sui $k$-shingle a distanza $k$ dalla parola, mentre riordinare dei paragrafi, ha un effetto sui $2k$ shingle che si trovano ai bordi dei paragrafi modificati.
+
+Questa sembra una buona strategia per convertire documenti in insiemi, analogo per pagine web, in base al tipo di documento si ha usa un valore di $k$ diverso, per favorire la classificazione.
+Per convertire l'insieme in un insieme booleano, si considera $S$ un sottoinsieme di un insieme universale $\mathcal{U}$. Quindi il vettore caratteristico o di incidenza di $S$ è il vettore composto da tanti elementi quanti sono nell'insieme universale, ed ha un uno per ogni indice corrispondente ad un elemento presente anche in $S$, ed uno zero altrimenti:
+\begin{gather*}
+    x_S:=(x_e)_{e\in U}\mbox{ t.c. }e\in S\Rightarrow x_e=1\land e\notin S\Rightarrow x_e=0
+\end{gather*}
+
+L'insieme più grande $\mathcal{U}$ deve essere noto. Dal punto di vista di memoria questa è una pessima rappresentazione, dovendo usare memoria anche per indicare che un elemento non è presente, è utile solo dal punto di vista matematico.
+
+Questi vettori caratteristici vengono raggruppati uno accanto all'altro, per formare una matrice, dagli insiemi del dataset, chiamata matrice caratteristica $M$, una matrice booleana.
+Questa matrice tipicamente è sparsa, sulle sue righe e colonne ha pochi valori diversi da zero.
+
+La similarità di due colonne o vettori è la similarità di Jaccard dell'insieme corrispondente alle colonne di $M$. Per due arbitrarie colonne, le righe possono essere classificate in tre tipologie, di tipo $a$, dove entrambi hanno uno, l'elemento è condiviso; di tipo $b$ uno è zero e l'altro è uno, l'insieme è presente in un solo dei due; di tipo $c$ se è zero per entrambi.
+Si può quindi definire la similarità di Jaccard come il rapporto tra il numero di righe di tipo $a$ e la somma tra il numero di righe di tipo $a$ e $b$.
+
+\subsubsection{Min-Hashing}
+
+Si vogliono produrre dei vettori più piccoli con una similarità di Jaccard simile ai vettori di partenza, questa è una tecnica di dimensionality reduction. Dato un vettore booleano $S_i$, si vuole trasformare in una \textit{signature} $sig(S_i)$, così piccola, che tutte le signature possono essere contenute in memoria centrale, e tale che la similarità tra le signature è un surrogato della similarità degli insiemi di partenza.
+Per cui è sufficiente lavorare sullo spazio ridotto, ma è possibile che due signature sono simili anche se nello spazio booleano di partenza non lo sono, in questo caso è sufficiente verificare la similarità tra i vettori booleani. Il problema sono i falsi negativi, che non si possono eliminare, si deve accettare quindi che questo soluzione è approssimativa. Si può bilanciare a favore il rapporto tra i falsi negativi e positivi, per minimizzare il numero di falsi negativi.
+
+
+Il passaggio a questo spazio compresso avviene tramite l'hashing, la tecnica verrà usata anche per successivamente. L'obiettivo è individuare una funzione di hashing, tale che se una similarità tra due vettori $S_i,S_j$ è alta, allora la funzione di hashing con alta probabilità produce lo stesso valore per entrambi, altrimenti se la similarità è bassa produce con alta probabilità due hash diversi. Esiste per la Jaccard similarità, per altre metriche, ma non necessariamente esiste per tutte le proprietà. La famiglia di funzioni che soddisfa questa proprietà per la similarità di Jaccard è il \textit{Min-Hashing}. 
+
+Si applica una permutazione arbitraria $\pi$ alla matrice caratteristica $M$, questa permutazione è casuale nel senso che è stata scelta casualmente. La funzione di hash $h_{\pi}(S_i)$ restituisce l'indice della prima riga nella colonna permutata da $\pi$ contenente valore uno:
+\begin{gather}
+    h_\pi(S_i)=\min_{x\in S_i}\pi(x)
+\end{gather}
+
+Per definire una signature si prendono più funzioni di minhash, $\pi_1,\cdots,\pi_\gamma$, con più permutazioni selezionate casualmente. Definendo la signature come un vettore colonna, avendo su ogni posizione il minhash per una permutazione nuova:
+\begin{gather}
+    sig(S_i)=[h_{\pi_1}(S_i)\ \cdots\ h_{\pi_\gamma}(S_i)]
+\end{gather}
+
+Si crea una matrice di signature considerando per ogni funzione di minhash $h_{\pi_i}(.)$ una riga, inserendo per ogni colonna l'indice del primo uno che compare sulla colonna, applicando la permutazione $\pi_i$
+
+%% TODO add img
+
+
+Per una permutazione casuale, la probabilità che ci sia una collisione tra due colonne è esattamente la similarità di Jaccard:
+\begin{gather}
+    \Pr[h_{\pi}(S_i)=h_{\pi}(S_j)]=J(S_i,S_j)
+\end{gather}
+\begin{quotation}
+    Se le righe sono permutate in un ordine casuale $\pi$, scorrendo le colonne permutate $S_i$ e $S_j$ fino a trovare li primo uno in una delle righe, si trova una riga di tipo $a$ o $b$. Se si incontra una riga $a$ come prima riga si ha $h(S_i)=h(S_j)$, altrimenti, se si incontra una riga di tipo $b$ si ha $h(S_i)\neq h(S_j)$.
+    Quindi la probabilità che una riga abbia lo stesso valore è dato dal numero di eventi a favore $a$, su tutti i possibili eventi $a+b$, quindi:
+    \begin{equation*}
+        \frac{a}{a+b}=J
+    \end{equation*}
+    Quindi la probabilità che due colonne condividono lo stesso Min-Hash è pari alla similarità di Jaccard tra di loro
+\end{quotation}
+
+Prendendo molte funzioni di hash, si aumenta la precisione della compressione, ma aggiungendo più funzione di hash aumenta il costo per ogni operazione.
+Bisogna definire una similarità tra le signature, questa è data dalla frazione delle righe su cui hanno lo stesso valore sulle righe totali. 
+
+La similarità tra due signature è la similarità di Jaccard degli insiemi rappresentati dalle signature, più funzioni permutazioni si aggiungono, più questa similarità si avvicina alla probabilità di Jaccard.
+
+
+
+A questo punto è possibile dimostrare la disuguaglianza triangolare per la distanza di Jaccard:
+\begin{gather*}
+    d(X,Y)\leq d(X,Z)+d(Z,Y)\\
+    (1-J(X,Y))\leq(1-J(X,Z))+(1-J(Z,Y))\\
+    \Pr[h(X)\neq h(Y)]\leq Pr[h(X)\neq h(Z)]+\Pr[h(Z)\neq h(Y)]
+\end{gather*}
+La dissimilarità è la probabilità che non ci siano collisioni sulle colonne rappresentative, per verificarsi $h(X)\neq h(Y)$, almeno uno degli eventi $h(X)\neq h(Z)$ o $h(Z)\neq h(Y)$ deve verificarsi, altrimenti per la proprietà transitiva si avrebbe $h(X)=h(Y)$.
+
+Il primo problema è di costruire permutazioni casuali, se una colonna ha una certa quantità, bisogna generare tutti questi numeri senza collisione, memorizzando un intero per ognuno di questi indici, ed avendo per ciascun hash molte permutazioni diverse. Questo è il primo limite tecnologico, considerando righe da un miliardo di righe, una permutazione, quindi una lista senza collisioni di un miliardo in interi, occuperebbe 4GB.
+Seguendo le permutazioni, si potrebbero effettuare molte più letture per leggere gli elementi in ordine permutato per ogni colonna, questo è troppo costoso in termini computazionali, per un disk trashing costante.
+
+Per risolve la maggior parte di questi problemi, si utilizza l'hashing come un'approssimazione di una permutazione casuale. Si mappano le righe della matrice caratteristica a tanti bucket quante sono le righe della matrice. Quindi non è necessario generare tutti i numeri interi senza collisione. Esistono funzioni di questo tipo che mappano $N\to N$, senza collisioni. 
+Quindi è possibile, dato un insieme, prendendo due numeri interi casualmente in $\mod|\mathcal{U}$, ottenendo una funzione di hash:
+\begin{equation}
+    h_{a,b}(x)=((a\cdot x+b)\mod q)\mod |\mathcal{U}|
+\end{equation}
+Dove $a,b$ sono casuali in $\mathcal{U}$, con $a\neq0$, e $q$ è un primo minore di $|\mathcal{U}|$. 
+
+La signature metric si può calcolare in tempo lineare $\mathcal{O}(|M|)$:
+\begin{itemize}
+    \item Per ogni colonna, insieme $S_C$, e riga, funzione $h_i$, si memorizza $S[i][c]$
+    \item L'obiettivo è di ottenere per $S[i][c]$ il valore più piccolo tra tutte le righe, per cui la colonna $c$ ha un uno sulla riga $r$: $S[i][c]=h_i(S_C)$
+    \begin{itemize}
+        \item Si scorre su ogni riga $r$
+        \begin{itemize}
+            \item Per ogni funzione di hash $h_i$ si calcola $h_i(r)$
+            \item Per ogni colonna $c$:
+            \begin{itemize}
+                \item Se la matrice contiene un uno $M[r][c]$, allora, bisogna verificare se aggiornare $S[i][c]$, iterando su ogni funzione di hash $h_i$, ed aggiornando:
+                \begin{equation*}
+                    S[i][c]\leftarrow\min(S[i][c],h_i(r))
+                \end{equation*}
+            \end{itemize}
+        \end{itemize}
+    \end{itemize}
+\end{itemize}
+
+%% TODO add img iterative process
+
+Quello che si vuole ricordare, per ogni riga, è l'indice delle colonne contenenti un uno, in questo modo si può accedere ad un entry solamente se contiene l'uno.
+
+Iterativamente, per ogni riga$r$ si guarda dove andrebbe l'uno delle colonne corrispondenti $M[r][c]$, guardando al valore memorizzato sulla stessa riga dalla funzione di hash$h_i(r)$, ed in caso si aggiorna l'indice nella matrice di signature con il valore contenuto $S[i][c]$. 
+
+Sembra che questo algoritmo iteri su tutti gli elementi, ma per ogni riga si accede solamente agli uno, tramite un array apposito. Si evita il trashing, processando la matrice come array di indici contenenti solamente uno, ed i processamento è costoso solo quanto sono gli array di supporto.
+
+Queste signature prodotte da molte funzioni di minhash sono un buon surrogato della similarità di Jaccard, potendole mantenere in memoria centrale.
+
+\subsubsection{Locality-Sensitive Hashing}
+
+A questo punto utilizzando un Locality-Sensitive Hashing, si vogliono in individuare i vettori tra di loro simili, che rappresentano candidati ad insiemi simili nello spazio di partenza.
+
+Si vuole trovare l'insieme di oggetti la cui similarità di Jaccard è almeno il valore di soglia $t$, sfruttando l'hashing per generare una lista di candidati più piccola dell'insieme di partenza, con alta probabilità di essere coppie simili.
+
+Si parte dalla matrice delle signature $S$, con una certa altezza che dipende dal contesto. Si divide in $b$ bande, composte ciascuna da $r$ righe, quindi $r$ signature.
+
+
+Per ogni porzione della banda si prende la porzione della colonna della banda e si assegna ad un bucket, associando una nuova funzione di hash fino a $k$ possibili bucket.
+Questo parametro dipende solamente dal numero di righe $r$, ma bisogna considerare anche la sua occupazione in memoria.
+Si assume che questo insieme di bucket sia abbastanza grande da garantire che due vettori vengano inseriti nello stesso bucket solamente se sono identici.
+Si applica questo procedimento su ogni banda, poiché due elementi nello stesso bucket sono identici, allora quella coppia si considera una coppia candidata, appartengono a due insiemi ad alta similarità.
+Una singola banda è sufficiente per considerare due insiemi coppie candidate.
+
+
+Il problema diventa quello di determinare i parametri $b$ e $r$ per massimizzare il numero di coppie simili identificate, e minimizzare i falsi positivi.
+
+
+Dati due insiemi $S_i$ e $S_j$, si assume che la loro similarità $J(S_i,S_j)$ sia maggiore della soglia $t$. La probabilità che $S_i$ e $S_j$ siano identiche in una banda in particolare è data da $J(S_i,S_j)^r\geq t^5$, mentre la probabilità che non siano identiche in alcuna banda è data da $(1-J(S_i,S_j)^r)^b$. La probabilità che siano identiche in almeno una di queste bande è quindi:
+\begin{equation*}
+    1-(1-J(S_i,S_j)^r)^b\geq 1-(1-t^r)^b
+\end{equation*}
+Mentre per due coppie dissimili la probabilità che vengano classificate correttamente:
+\begin{equation*}
+    (1-J(S_i,S_j)^r)^b < (1-t^r)^b
+\end{equation*}
+I falsi negativi sono il complemento.
+
+
+Si vorrebbe avere un comportamento a gradino alla soglia $t$, avendo una probabilità vicina allo zero prima della soglia, e vicina all'uno subito dopo.
+
+%% TODO add img step w/ soglia t
+
+Il comportamento di questa funzione è simile ad una sigmoide:
+\begin{equation}
+    1-(1-s^r)^b
+\end{equation}
+Rispetto alla similarità $s$. Questa curva ha un punto notevole, che approssima la soglia $(1/b)^{1/r}$.
+
+Aumentando il numero di bande $b$, aumentano i falsi positivi, che aumenta il tempo di computazione, tuttavia migliora l'accuratezza. Mentre se si aumenta il numero di righe $r$, diminuisce il numero di falsi positivi, quindi si spende di meno a verificare candidati sbagliati, ma diminuisce l'accuratezza aumentando i falsi negativi.
+Si vuole mantenere un rapporto costante tra $r$ e $b$, per ottenere entrambi questi benefici.
+
+In questo procedimento si sono usate le funzioni di hash nel min-hash per comprimere lo spazio generando signature ridotte, e per ottenere permutazioni senza generare una lista di indici. Inoltre, si sono usate nel LSH per individuare coppie candidate di essere simili.
+
+\subsubsection{Hashing}
+
+Nell'hashing tradizionale, una funzione mappa un elemento ad un valore, mentre in LSH, una funzione di hash prende due elementi e determina se questi devono essere considerati uguali, quindi se sono candidati per la verifica della similarità.
+Si definisce una famiglia di funzioni di hash, una collezioni di funzioni della prima connotazione di hash
+
+Supponendo di avere uno spazio $S$ di punti, ed una metrica di distanza $d:S\times S\to\mathbb{R}^{\geq0}$, considerando due distanze $d_1<d_2$ e due probabilità $p_1>p_2$, si definisce una famiglia $\mathcal{H}$ di funzioni di hash $(d_1,d_2,p_1,p_2)$-sensitive, o Locality-Sensitive (LS), se per ogni funzione $h\in\mathcal{H}$, e per ogni coppia di punti $x,y\in S$:
 \begin{itemize}
     \item Se $d(x,y)\leq d_1$, una coppia di oggetti è vicina, allora la probabilità di collisione deve essere alta $\Pr[h(x)=h(y)]\leq p_1$
     \item Mentre se sono distanti $d(x,y)\geq d_2$, la probabilità di collisione deve essere bassa $\Pr[h(x)=h(y)]\geq p_2$
