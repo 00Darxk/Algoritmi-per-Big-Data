@@ -1435,4 +1435,104 @@ Si può amplificare il comportamento nel modo corretto, per ogni $S-$curve $1-(1
 Nel momento in cui si trasformano questi oggetti in vettori, si usa la coseno similarità, tra gli angoli dei vettori, quindi è possibile applicare le stesse strategie anche su questi spazi vettoriali per risolvere il problema NNS. 
 Esistono altri tipi di similarità, distanza tra stringhe, etc...
 
+\clearpage
+
+\section{Streaming Algorithm}
+
+%% TODO 17/11/26
+
+\subsection{Counting}
+
+%% TODO teoria di probabilità
+
+Due eventi si dicono mutualmente esclusivi se non possono accadere entrambi: $\Pr(A\lor B)=\Pr(A)+\Pr(B)$.
+
+%% *** Algoritmo di Morris
+
+Si vuole dimostrare che $E[2^{X_n}]=n+1$ per l'algoritmo di Morris, $X_n$ è il contatore dopo aver visto $n$ oggetti. Si dimostra per induzione:
+\begin{itemize}
+    \item Si considera il caso base $n=0$, $X_0$: $E(2^{X_0})=1=n+1$, il contatore è ancora a zero, quindi si è visto solo il primo oggetto. Analogamente si potrebbe usare $n=1$ come il caso base
+    \item Si usa la definizione del valore atteso:
+    \begin{gather*}
+        E(2^{X_n})=\sum_i2^i\cdot\Pr(2^{X_n}=2^i)=\sum_i2^i\cdot\Pr(X_n=i)
+    \end{gather*}
+    In base a quanto è cresciuto il contatore si hanno varie potenze di due, dal caso base fino ad $n$. I due casi estremi sono quelli in cui si è sempre fatto un incremento, e quindi $2^{X_n}$ è arrivato a $2^n$, oppure è possibile che dopo il primo incremento, necessario, non è stato seguito alcun incremento, rimanendo a $2^1$.
+    $X_n$ diventa $i$ in due situazioni possibili, la prima situazione è quella in cui al passo prima, dopo aver visto $n-1$ oggetti valeva $n-1$, e con questo $n-$esimo oggetto si è incrementato. L'altra situazione, è che dopo aver visto $n-1$ oggetti la variabile già valeva $i$, e non si è incrementata. Questi due eventi sono indipendenti l'uno dall'altro, quindi la probabilità che accadano entrambi è dato dalla loro somma. Considerando il primo evento, la probabilità che al passo $i-1$ venga generato $i-1$ è dato da $1/2^{i-1}$, mentre la probabilità che valga $i$ è data da $(1-1/2^i)$:
+    \begin{gather*}
+        \frac{1}{2^{i+1}}\Pr(X_{n-1}=i-1)+\left(1-\frac{1}{2^i}\right)\Pr(X_{n-1}=i)
+    \end{gather*}
+    Si inserisce nella sommatoria:
+    \begin{gather*}
+        E(2^{X_n})=\sum_i2^i\cdot\left( \frac{1}{2^{i+1}}\Pr(X_{n-1}=i-1)+\left(1-\frac{1}{2^i}\right)\Pr(X_{n-1}=i)\right)\\
+        \underbrace{\sum_i\cdot2\Pr(X_{n-1}=i-1)}_2+\sum_i2^i\cdot\Pr(X_{n-1}=i)-\underbrace{\sum_i\Pr(X_{n-1}=i)}_1
+    \end{gather*}
+    Considerando la terza sommatoria, questa è la somma delle probabilità che un valore valga uno dei possibili valori da $1$ a $n$, questo è pari ad uno, si ha un ragionamento analogo per il primo termine. La seconda sommatoria corrisponde al valore atteso per $n-1$:
+    \begin{gather*}
+        E(2^{X_n})=2+\sum_i2^i\cdot\Pr(X_{n-1}=i)-1=1+E(2^{X_{n-1}})=1+(n-1+1)=n-1
+    \end{gather*}
+\end{itemize}
+
+Questo algoritmo permette di contare il numero di cifre della rappresentazione del numero vero di oggetti che si hanno visto, usando scelte probabilistiche, con una certa approssimazione. Questo concetto che un algoritmo ha un valore atteso corretto, non è garanzia che l'algoritmo possa essere utilizzato in pratica, questo non impedisce che l'algoritmo restituisca una risposta molto più grande e molto più piccola, avendo il valore atteso corretto, ma errori elevati.
+Per compensare questo problema, si possono eseguire parallelamente varie istanze dell'algoritmo, effettuando una media tra tutte le esecuzioni. Questa è una delle tecniche classiche per compensare un'elevata varianza in algoritmi.
+
+\subsection{Sampling}
+
+Il sampling è un processo che vuole selezionare uniformemente un sottoinsieme di oggetti da un insieme più grande, rappresentativo della popolazione totale.
+
+L'algoritmo quando riceve l'$i$-esimo oggetto, usando un suo contatore, lo inserisce dentro $S$, sostituendo il suo contenuto con probabilità $1/i$, e con probabilità $1-1/i$ si scarta. Il primo oggetto viene sempre inserito in $S$, i successivi vengono sostituiti o scartati con la stessa probabilità. 
+%% TODO add eg. from slides
+
+La probabilità che un evento dello stream rimanga in $S$ è pari ad $1/n$, dove $n$ è il numero di elementi nello stream:
+\begin{quotation}
+    Ad ogni istante $t$, e per ogni $i\leq t$, si ha $\Pr(x_i\in_t S)=1/t$. Questa probabilità è indipendente da $t$, quindi ogni elemento $i$ è equiprobabile di appartenere ad $S$ in un qualsiasi istante $t$.
+    Visto che la probabilità che un certo oggetto entra in $S$ a tempo $i$ è $1/i$, la probabilità che non entri è $i-1/i$.
+
+    La probabilità che un oggetto sia dentro $S$ a tempo $t$ è data dalla probabilità che $x_i$ è entrato dentro $S$ a tempo $i$, per la probabilità che $x_i$ è sopravvissuto fino a tempo $t$:
+    \begin{gather*}
+        \Pr(x_i\in_tS)=\Pr(x_i\to_i S)\times \Pr(x_i\in S,i\to t)
+    \end{gather*}
+    Si ha la probabilità che $x_i$ entri a tempo $i$, e la probabilità che nessun altro elemento entri in tempo $(i,t]$:
+    \begin{gather*}
+        \Pr(x_i\in_tS)=\frac{1}{i}\times\prod_k\frac{(i+k)-i}{i+k}
+    \end{gather*}
+    Considerando la sommatoria, il denominatore del termine precedente viene semplificato con il numeratore del termine successivo:
+    \begin{gather*}
+        \Pr(x_i\in_tS)=\frac{1}{\cancel{i}}\times\frac{\cancel{i+1-1}}{\cancel{i+1}}\times\frac{\cancel{i+2-1}}{\cancel{i+2}}\times\cdots\times\frac{\cancel{t-1}}{t}=\frac{1}{t}
+    \end{gather*}
+\end{quotation}
+
+\subsubsection{Algoritmo di Waterman}
+
+Per mantenere più elementi, $s$ elementi, si utilizza l'algoritmo R, o di Waterman, o \textit{reservoir sampling}.
+Si considera un insieme $S$ con $s$ spazi, per ogni $i\leq s$, si aggiungono tutti gli elementi dello stream ad $S$: $x_1,\cdots,x_s$.
+Per ogni elemento nella seconda parte dello stream $i>s$, quando arriva $x_i$, si aggiunge con probabilità $s/i$, se viene aggiunto, si scarta un elemento preso casualmente da $S$; ogni elemento viene rimosso con la stessa probabilità.
+
+\begin{quotation}
+    Ad ogni istante di tempo $i\geq s$ e per ogni $i\leq t$, la probabilità che un elemento $x_i$ appartenga al campione è la stessa:
+    \begin{gather*}
+        \Pr(x_i\in_tS)=\frac{s}{t}
+    \end{gather*}
+
+    Si dimostra per induzione, considerando il caso base $t=s$, $\Pr(x_i\in_tS)=1$.
+    Si considera ora il caso induttivo per un qualche $t>s$, se $i=t$ allora $x_i$ si aggiunge con probabilità $s/t$ per costruzione. 
+    %% !
+    %% TODO 
+    Essendo gli eventi indipendenti tra di loro, la probabilità è data dal prodotto dei due eventi
+    \begin{gather*}
+        \Pr(x_i\in_t S)=\Pr(x_i\in_t S\land x_t\to_t S)+\Pr(x_i\in_tS\land x_t\not\to S)=\\
+        \Pr(x_i\in_{t-1}S)\times\Pr(x_t\to_tS)\times\Pr(S\not\to_t x_i)+\Pr(x_i\in_{t-1}S)\times\Pr(x_t\not\to_tS)
+    \end{gather*}
+    Per ognuno di questi termini si ha una formula diretta:
+    \begin{gather*}
+        \frac{s}{t-1}\cdot\frac{s}{t}\cdot\left(1-\frac{1}{s}\right)+\frac{s}{t-1}\cdot\left(1-\frac{s}{t}\right)
+    \end{gather*}
+    Poiché la probabilità che un elemento sia rimosso è $1/s$ per ogni elemento, la probabilità che un elemento rimanga nel campione è il suo complemento.
+    \begin{gather*}
+        \frac{s}{t-1}\cdot\frac{s}{t}\cdot\left(1-\frac{1}{s}\right)+\frac{s}{t-1}\cdot\left(1-\frac{s}{t}\right)=\\
+        \frac{s(s-1+t-s)}{t(t-1)}=\frac{s\cancel{(t-1)}}{t\cancel{(t-1)}}=\frac{s}{t}
+    \end{gather*}
+\end{quotation}
+
+Se $t<s$ non succede niente di interessante, poiché tutti gli elementi sono compresi nel campione.
+
 \end{document}
