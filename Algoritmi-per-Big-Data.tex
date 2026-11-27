@@ -1535,4 +1535,113 @@ Per ogni elemento nella seconda parte dello stream $i>s$, quando arriva $x_i$, s
 
 Se $t<s$ non succede niente di interessante, poiché tutti gli elementi sono compresi nel campione.
 
+%% TODO add 24/11/26 -conteggio
+
+
+Si vuole impiegare un tempo di memoria al massimo nell'ordine di $O(m)$, e si vuole calcolare il numero di elementi distinti.
+
+Questo problema fondamentalmente non si può risolvere rispetto all'algoritmo triviale.
+
+Si può accettare di modificare il problema secondo due punti di vista, si può abbandonare il determinismo, ed effettuare delle scelte casuali. Un'altra considerazione è non cercare la risposta ottima, ma ci si accontenta di un algoritmo di approssimazione. Se ha una costante di approssimazione $c$, la risposta dell'algoritmo, rispetto alla risposta corretta $x$, è compresa in $[x/c,x\cdot c]$.
+
+Se si vuole un'approssimazione, ma si forza l'algoritmo ad essere deterministico, si ha comunque un algoritmo lineare, allo stesso tempo se si forza a risolvere esattamente il problema, ma randomizzato, lo risolve comunque in tempo lineare.
+
+\subsubsection{Algoritmo di Flajolet-Martin}
+
+Il teorema ottimo, migliore che esiste su questo problema, usa strumenti molto complessi:
+\begin{quotation}
+    $\forall \varepsilon,\delta>0$, esiste un algoritmo che calcola con probabilità maggiore di $1-\delta$, una $(1+\varepsilon)$-approssimazione, per contare elementi distinti, usando uno spazio che di ordine:
+    \begin{gather*}
+        O\left(\log(m)+\log\left(\frac{1}{\delta}\right)\cdot\frac{1}{\varepsilon^2}\right)
+    \end{gather*}
+\end{quotation}
+
+Per come è stato definito, quest'approssimazione sarebbe compresa in $[x/(1+\varepsilon),x\cdot(1+\varepsilon)]$, per questo guardando al lato negativo si guarda a $1-\varepsilon$. Questa risposta in questo range intorno alla risposta corretta viene restituita con probabilità $1-\delta$.
+
+L'algoritmo è un algoritmo idealizzato, non può essere effettivamente implementato da un calcolatore:
+\begin{itemize}
+    \item Sceglie una funzione casuale $h:\{1,\cdots,m\}\to[0,1]$. La funzione è unica, il mapping definito dalla funzione è casuale, tale che $h(a_i)=h(a_j)$ se $a_i=a_j$.
+    \item Si guarda lo stream, ed ogni intero che entra dallo stream si passa alla funzione $h$, e si mantiene un minimo, tra tutti i valori prodotti da questa funzione:
+    \begin{gather*}
+        X=\min_{1,\cdots,n}\{h(a)\}
+    \end{gather*}
+    In questo modo si guarda tutto lo stream.
+    \item In output si restituisce $t=1/X-1$
+\end{itemize}
+
+Si denota con $t_\mathcal{J}$ il numero di elementi distinti nell'istanza $\mathcal{J}$. Valori distinti tra $h(a_i)$ sono elementi casuali, e si aspetta che siano distribuiti uniformemente su $[0,1]$. Se $t_{\mathcal{J}}=1$, il valore di $X$ si aspetta sia $1/2$, per due elementi $1/3$, per cui per un qualsiasi valore $t_{\mathcal{J}}$, la maniera in cui la distribuzione in $[0,1]$ mappi i $t_{\mathcal{J}}$ numeri distinti, è tale da essere uniforme sull'intervallo, per cui il valore di $X$ è $1/(1+t_\mathcal{J})$, quindi $t_\mathcal{J}$ si aspetta essere $1/X-1$.
+
+Il valore atteso $\mathbb{E}(t)=t_\mathcal{J}$, è corretto, tuttavia, l'algoritmo ha una varianza molto elevata, quindi non è vero che una buona percentuale delle volte l'algoritmo si trova vicino alla risposta giusta. Se si ignora questo $h$ da memorizzare, allora l'algoritmo si memorizza un solo valore reale $X$.
+
+La varianza $\mathbb{V}(X)$ è la misura di quanto una valore casuale $X$ sia lontano adl suo valore atteso $\mathbb{E}(X)$.
+Quando si misura la distanza media tra questi valori si prende il quadrato della differenza, poiché rimuove i valori negativi:
+\begin{gather*}
+    \mathbb{V}(X)=\mathbb{E}((X-\mathbb{E}(X))^2)
+\end{gather*}
+Guardando al risultato di un esperimento, la presenza di un certo valore atteso possa essere dovuta a certi contributi dovuti ai valori negativi.
+Si può sviluppare questo quadrato interno:
+\begin{gather*}
+    \mathbb{E}((X-\mathbb{E}(X))^2)=\mathbb{E}(X^2-2X\mathbb{E}(X)+\mathbb{E}(X)^2)=\mathbb{E}(X^2)-2\mathbb{E}(X)\mathbb{E}(X)+\mathbb{E}^2(X)=\\
+    \mathbb{E}(X^2)-\mathbb{E}^2(X)
+\end{gather*}
+
+Avendo $X_k$ variabili casuali, indipendenti a coppie %% TODO
+
+
+Per qualche $\phi>0$, la probabilità che $X$ sia vicina al valore atteso $\mathbb{E}(X)$:
+\begin{gather*}
+    \Pr(|X-\mathbb{E}(X)>\phi\cdot\mathbb{E}(X))\leq\varepsilon
+\end{gather*}
+
+Questo si chiama un intervallo concentrato, dimostrato tramite concentrazione di disuguaglianza.
+
+%% *** Markov inequality
+
+La disuguaglianza di Markov afferma:
+\begin{quotation}
+    Sia $X$ una variabile aleatoria, e $a$ un numero reale positivo, allora:
+    \begin{gather*}
+        \Pr(X\geq a)\leq\frac{\mathbb{E}(X)}{a}
+    \end{gather*}
+\end{quotation}
+
+La disuguaglianza di Chebyshev afferma:
+\begin{quotation}
+    Sia $X$ una variabile aleatoria, e $\lambda$ un numero reale positivo, allora:
+    \begin{gather*}
+        \Pr(|X-\mathbb{E}(X)|\geq\lambda)\leq\frac{\mathbb{V}(X)}{\lambda^2}
+    \end{gather*}
+\end{quotation}
+
+La disuguaglianza di Chernoff afferma:
+\begin{quotation}
+    Siano $X_S$ variabile aleatorie indipendenti, ognuna con valore in $(0,1)$, sia $X=\sum_{i=1}^SX_i$ e sia $\gamma>0$, allora:
+    \begin{gather*}
+        \Pr(X\geq(1+\gamma)\cdot\mathbb{E}(\gamma))\leq e^{-\frac{\gamma^2\cdot\mathbb{E}(X)}{2+\gamma}}\\
+        \Pr(X\leq(1+\gamma)\cdot\mathbb{E}(\gamma))\leq e^{-\frac{\gamma^2\cdot\mathbb{E}(X)}{2+\gamma}}\\
+    \end{gather*}
+\end{quotation}
+
+Si si aumenta lo spostamento rispetto al valore atteso, la probabilità decresce esponenzialmente rispetto allo spostamento...
+
+%% TODO
+
+Per migliorare il problema del conteggio, si può eseguire più volte l'algoritmo di conteggio, analogamente si può eseguire più volte questo algoritmo, passando come parametri due valore $\varepsilon>0$ e $\eta>0$.
+
+Si vuole creare un algoritmo che produca per ogni istanza $\mathcal{J}$ con soluzione $t_{\mathcal{J}}$, con una probabilità maggiore di $1-\eta$ un valore $t^+$, tale che $t^+\in[(1-\varepsilon)t_{\mathcal{J}},(1+\varepsilon)t_{\mathcal{J}}]$.
+
+%% TODO
+
+
+Si riduce la varianza, scegliendo appropriati valori piccoli per $\varepsilon$ e $\eta$.
+Per la disuguaglianza di Chebyshev, l'algoritmo, con alta probabilità, produce una risposta vicina a quella corretta.
+
+Per ogni $\varepsilon,\eta>0$, si ha $\Pr(|t^+-t_\mathcal{J}|\leq\varepsilon\cdot t_\mathcal{J})>1-\eta$.
+
+Questa è comunque una versione idealizzata, dovendo memorizzare $q=9/\varepsilon^2\eta$ valori diversi, usando uno spazio $O(\log(m)/\varepsilon^2\eta)$.
+
+L'algoritmo successivo prova a variare questo valore...
+
+
+
 \end{document}
