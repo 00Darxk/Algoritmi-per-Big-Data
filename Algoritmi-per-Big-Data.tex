@@ -1642,6 +1642,171 @@ Questa è comunque una versione idealizzata, dovendo memorizzare $q=9/\varepsilo
 
 L'algoritmo successivo prova a variare questo valore...
 
+%% TODO inizio 1/12/26
 
+L'FM++ effettua più esecuzioni di FM+, limitando il bound, con una probabilità $1-\delta$ voluta totale, ed un numero di esecuzioni di FM+ con $\eta=1/3$ pari a $s=\lceil30\ln(1/\delta)\rceil$.
+
+Ogni FM++, restituisce un numero diverso di elementi distinti $t_i^+$, in output all'intero algoritmo FM++, viene restituito il valore mediano, $t^{++}$. Avendo $t_1^+,\cdots,t_s^+$ esecuzioni, non ci sono più di $s/2$ esecuzioni più piccole o più grandi.
+
+
+Considerando l'intervallo nel quale si considera giusta una risposta dell'algoritmo, centrata attorno alla risposta corretta $t_\mathcal{J}$: $(t_\mathcal{J}-\varepsilon,t_\mathcal{J}+\varepsilon)$, ignota, altrimenti l'algoritmo sarebbe superfluo. Le risposte dele singole FM+ contenute nell'intervallo sono considerate corrette.
+Se almeno la metà delle esecuzioni sono contenute nell'intervallo, allora il valore mediano è contenuto nell'intervallo. 
+La risposta restituita dall'algoritmo è giusta nel caso in cui almeno della metà delle esecuzioni delle singole FM+ sono contenute nell'intervallo.
+
+Ci si aspetta che la probabilità di errore di una singola FM+ è del 33\%, allora con la disuguaglianza di Chernoff si può dimostrare che la probabilità che almeno la metà delle esecuzioni corrette è almeno $1-\delta$. 
+
+Formalmente si realizza attraverso un concetto di indicator random variabile, una variabile ausiliaria che vale zero, se il risultato di un FM+ è nell'intervallo, altrimenti uno:
+\begin{gather*}
+    Y_i=\begin{cases}
+        1&|t_i^+-t_\mathcal{J}|>\varepsilon\cdot t_\mathcal{J}\\
+        0
+    \end{cases}
+\end{gather*}
+Poiché la probabilità di errore è minore di un zero, il valore atteso della variabile è minore di un terzo:
+\begin{gather*}
+    \Pr(|t_i^+-t_\mathcal{J}|>\varepsilon\cdot t_\mathcal{J})<\frac{1}{3}\\
+    \mathbb{E}(Y_i)<\frac{1}{3}
+\end{gather*}
+
+Si guarda alla somma di questa variabile aleatoria:
+\begin{gather*}
+    Y=\sum_{i=1}^SY_i
+\end{gather*}
+
+Questa è la condizione di Chernoff, somma di variabile reali indipendenti. L'algoritmo fallisce solamente se almeno la metà delle soluzioni ricadono all'esterno dell'intervallo centrale, quindi se $Y>s/2$.
+Ma è noto che il valore atteso della variabile è minore di $s/3$, per la linearità dei valori attesi, il valore atteso della somma è la somma dei valori attesi.
+
+Visto che questa variabile è la somma di variabili reali indipendenti, si può considerare la disuguaglianza di Chernoff:
+\begin{gather*}
+    \Pr\left(Y>\frac{s}{2}\right)\leq\Pr\left(Y>\frac{3}{2}\mathbb{E}(Y)\right)\\
+    \Pr\left(Y-\mathbb{Y}>\frac{1}{2}\cdot\mathbb{E}(Y)\right)<e^{-\frac{1/2^2\mathbb{E}(Y)}{2+1/2}}=e^{-\frac{s}{30}}<\delta
+\end{gather*}
+
+La probabilità di errore decresce esponenzialmente rispetto al numero di esecuzioni di FM++, quindi è sufficiente scegliere un numero logaritmico di esecuzioni parallel di FM+:
+\begin{gather*}
+    s=\left\lceil30\ln\left(\frac{1}{\delta}\right)\right\rceil
+\end{gather*}
+
+L'algoritmo permette di scegliere l'errore con una probabilità logaritmica sulla probabilità di errore sullo spazio usato. L'unica differenza è quindi questa complessità:
+\begin{gather*}
+    O\left(\frac{\log(m)\cdot\log(1/\delta)}{\varepsilon^2}\right)
+\end{gather*}
+
+
+Si considerano ora ipotesi per l'algoritmo non idealizzato, non si considera più possibile avere una funzione casuale che mappa un intervallo su $[0,1]$ valori reali, occupando uno spazio minore di $m$ interi. Per cui si considera una funzione $h:\{1,\cdots,m\}\to\{1,\cdots,m\}$.
+Arrivando un singolo intero si aspetta che la funzioni mappi il valore all'incirca alla metà, analogamente se gli interi che arrivano sono due, si aspetta che la risposta sia all'incirca $m/3$: $\lceil m/3\rceil$, $\lfloor m/3\rfloor$.
+Analogamente a prima si ha:
+\begin{gather*}
+    \mathbb{E}(X)\approx\frac{m}{t_\mathcal{J}+1}\\
+    t_\mathcal{J}=\frac{m}{X}-1
+\end{gather*}
+
+Il problema più importante è dovuto al comportamento della funzione $h$, che richiede di essere un mapping completamente casuale, dovrebbe essere tale che, comunque si prendano dei valori di output $y_k$ e di input $x_k$, la probabilità che i singoli $x_i$ si mappino sui singoli $y_i$ è data dal prodotto delle singole probabilità:
+\begin{gather*}
+    \Pr(h(x_1)=y_1\land\cdots\land h(x_k)=y_k)=\Pr(h(x_1)=y_1)\times\cdots\times\Pr(h(x_k)=y_k)
+\end{gather*} 
+
+Questa variabili devono essere globalmente indipendenti, tuttavia, non si può ottenere una funzione di questo tipo che richieda meno di uno spazio lineare di memoria, $\Delta(m)$.
+
+Si utilizza quindi una versione leggermente diversa di FM, per rimuovere questa dipendenza lineare dallo spazio, sotto l'ipotesi sufficiente di indipendenza a coppie.
+
+
+Dato un insieme $\mathcal{H}$ di funzioni di mapping indipendenti a coppie, scegliendo casualmente, uniformemente, funzioni dall'insieme $h\in\mathcal{H}$, si ha che per ogni $x\in\{1,\cdots,m\}$ si ha che $h(x)$ è uniformemente distribuito su $\{0,\cdots,m-1\}$, quindi per ogni $y\in\{0,\cdots,m-1\}$ la probabilità che questo venga mappato a $x$ è $1/m$.
+
+Inoltre, la probabilità che per ogni $y_1,y_2\in\{0,\cdots,m-1\}$ diversi e per ogni distinto $x_1,x_2\in\{1,\cdots,m\}$ la probabilità che accadano entrambi i mapping è data alla probabilità del prodotto dei singoli mapping:
+\begin{gather*}
+    \Pr(h(x_1)=y_1\land h(x_2)=y_2)=\Pr(h(x_1)=y_2)\cdot\Pr(h(x_2)=y_2)
+\end{gather*}
+
+La probabilità si riferisce alla probabilità che scegliendo casualmente una funzione $h$, $x_i$ venga mappato su $y_i$.
+
+Considerando $m$ un numero primo, l'insieme $\mathcal{H}$ è composto da funzioni polinomiali di grado al massimo uno con coefficienti ${0,\cdots,m-1}$. Contiene funzioni $y=ax+b$, dove $a,b\in\{0,\cdots,m-1\}$, i valori di $\mathcal{H}$ esistono sul campo $\mathbb{F}_m$.
+Per ogni elemento $x\in\{1,\cdots,m\}$, il valore $y=h(x)$ è uniformemente distribuito sulle funzioni $h\in\mathcal{H}$.
+
+%% TODO add img
+
+Dovendo memorizzare solamente i coefficienti $a,b$ delle funzioni in $\mathcal{H}$, si impiegano $O(\log m)$ bit.
+
+\begin{quotation}
+    Esiste un algoritmo che usa $O(\log m)$ bit di spazio e, con probabilità maggiore di 3/4, produce un valore $t$ tale che $t_\mathcal{J}/8\leq t\leq 8t_\mathcal{J}$
+\end{quotation}
+
+L'algoritmo è analogo, si effettuano più esecuzioni per migliorare il bound.
+
+\begin{itemize}
+    \item Si prende una funzione casuale $h\in\mathcal{H}$
+    \item Si memorizza il valore $X=\min_{i=1,\cdots,m}\text{lsb}\{h(a_i)\}$, salvando l'indice del bit meno significativo pari ad uno di $h(a_i)$.
+    \item Restituisce $2^X$
+\end{itemize}
+
+L'equiprobabilità sta a monte dei singoli mapping, per cui una specifica funzione può non avere valori equiprobabili.
+
+
+Un elemento $a_i$ si mappa al bit $j$, se l'indice meno significativo di $h(a_i)$ è $j$. La probabilità che si mappi ad uno è $\approx$50\%, se è pari o dispari. Tuttavia, non necessariamente è esattamente il 50\%, poiché il valore $m$ non è una potenza di due, è un numero primo, e lo zero non si mappa su nessuno degli elementi.
+
+La probabilità che si mappi ad un indice $j$, è $1/2^j$, i $j-1$ bit meno significativi devono valere 0. 
+Il valore atteso degli elementi distinti che si mappano su uno è $\approx t_\mathcal{J}/2$, essendo la probabilità 1/2 per ogni ele
+mento.
+Il valore atteso degli elementi distinti che si mappano su $j$ è $\approx j_\mathcal{J}{2^j}$, dato che la probabilità è $\approx1/2^{j}$ per ogni elemento.
+Il valore atteso di elementi che si mappano su un bit maggiore di $j$ è $<t_\mathcal{J}/2$, poiché per ogni elemento la probabilità è minore di $1/2$.
+
+Il numero di elementi distinti che si mappano su $j$ è $t_\mathcal{J}{2^j}$, per cui si aspetta esista un elemento che mappi a $\log_2t\mathcal{J}$. Viceversa, visto che per uno specifico $j$ ci si aspetta siano presenti meno di $t_\mathcal{J}/2^j$ successivi, ci si aspetta di non avere elementi che si mappano su bit maggiori di $\log_2t_\mathcal{J}$.
+Per cui, il valore atteso di $X$ è $\approx\log_2t_\mathcal{J}$, per cui l'output dell'algoritmo corrisponde a $2^X=t_\mathcal{J}$.
+
+Si considera $Z_j$ il numero di elementi distinti che si mappano su $j$, $Z_{>j}$ è il numero di elementi distinti che is mappano su un bit maggiore di $j$.
+Il valore atteso di queste variabili è:
+\begin{gather*}
+    \mathbb{E}(Z_j)\approx\frac{t_\mathcal{J}}{2^j}\\
+    \mathbb{E}(Z_{>j})<\frac{T_\mathcal{J}}{2^j}
+\end{gather*}
+La varianza $\mathbb{V}(Z_j)\leq t_\mathcal{J}/2^j$ utilizza l'indipendenza a coppie delle funzioni $h$. La varianza della somma è la somma delle varianze, nel momento in cui si ha un'indipendenza a coppie.
+
+
+Si vuole dimostrare che il valore restituito dall'algoritmo $X$ sia compreso tra i 7 bit centrati sul bit giusto con probabilità 75\%:
+\begin{gather*}
+    \Pr(\log_2t_\mathcal{J}-3\leq X\leq\log_2t_\mathcal{J}+3)<\frac{3}{4}
+\end{gather*}
+Applicando un esponenziale agli elementi interni si ha:
+\begin{gather*}
+    \Pr\left(\frac{t_\mathcal{J}}{8}\leq2^X\leq8t_\mathcal{J}\right)\geq\frac{3}{4}
+\end{gather*}
+
+È possibile che la $X$ restituita sia troppo piccola o troppo grande:
+\begin{gather*}
+    \Pr(\log_2t_\mathcal{J}-3\leq X\leq\log_2t_\mathcal{J}+3)=1-\Pr(X<\log_2t_\mathcal{J}-3)-\Pr(X>\log_2t_\mathcal{J}+3)
+\end{gather*}
+È sufficiente dimostrare che ciascuno di questi due eventi accade con probabilità al massimo $1/8$.
+
+
+Si considera $j^+=\log_2t_\mathcal{J}+3$. Il valore atteso degli elementi che si mappano oltre $j^+$, è dato da:
+\begin{gather*}
+    \mathbb{E}(Z_{>j^+})<\frac{t_\mathcal{J}}{2^{\log_2t_\mathcal{J}+3}}=\frac{1}{8}
+\end{gather*}
+D'altra parte $X$ è almeno $j^+$, se almeno un elemento si mappa a $j^+$:
+\begin{gather*}
+    \Pr(X>j^+)=\Pr(Z_{\geq j^+}\geq 1)
+\end{gather*}
+Applicando Markov si ha:
+\begin{gather*}
+    \Pr(Z_{\geq j^+}\geq a)\leq\frac{\mathbb{E}(Z_{>j^+})}{a}\\
+    Pr(Z_{\geq j^+}\geq1)<\frac{1}{8}
+\end{gather*}
+
+
+Considerando $j^-=\log_2t_\mathcal{J}-3$, si considera $\mathbb{E}(Z_{j^-})\approx t_\mathcal{J}/2^{(\log_2t_\mathcal{J}-3)}=8$. L'algoritmo restituisce una risposta minore di $j^-$, quando nessun elemento venga mappato dopo $j^-$, quindi nessun elemento venga mappato su $j^-$:
+\begin{gather*}
+    \Pr(X<j^-)\leq\Pr(Z_{j^-}=0)
+\end{gather*}
+Si utilizza Chebyshev:
+\begin{gather*}
+    \mathbb{V}(Z_{j^-})\leq\frac{t_\mathcal{J}}{2^{j^-}}\\
+    \Pr(Z_{j^-}=0)\leq\Pr(|Z_{j^-}-\mathbb{E}(Z_{j^-}|)\geq8)\leq\frac{1}{8^2}\cdot\frac{t_\mathcal{J}}{2^{j^-}}<\frac{1}{8}
+\end{gather*}
+
+Per migliorare l'algoritmo non è necessario effettuare le media, e passare direttamente alle mediane per un algoritmo non idealizzato simile a FM++, avendo già una buona approssimazione con probabilità costante.
+
+Questo algoritmo permette un'approssimazione con probabilità $1-\delta$ del problema degli elementi distinti con spazio $O(\log m\cdot\log(1/\delta))$.
+
+% algoritmo molto recente, idee simili CWM
 
 \end{document}
