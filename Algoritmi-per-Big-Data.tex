@@ -1807,6 +1807,160 @@ Per migliorare l'algoritmo non è necessario effettuare le media, e passare dire
 
 Questo algoritmo permette un'approssimazione con probabilità $1-\delta$ del problema degli elementi distinti con spazio $O(\log m\cdot\log(1/\delta))$.
 
-% algoritmo molto recente, idee simili CWM
+\subsubsection{CVM}
+
+%% TODO 4/12/26 add
+
+L'algoritmo CWM per il problema del conteggio di elementi distinti, usa tre elementi distinti, una probabilità $p$, un campione, un insieme di elementi che si tiene, ed una soglia, la massima dimensione sel campione:
+\begin{gather*}
+    th=\left\lceil\frac{12}{\varepsilon^2}\cdot\log\left(\frac{8n}{\delta}\right)\right\rceil
+\end{gather*}
+
+Mano mano che arrivano elementi nel campione $a_i$ si inserisce nel campione se non è già presente con probabilità $p$.
+Quando si riempie, il campione arriva a $th$, si scartano i campioni con probabilità $1/2$, si dimezza la probabilità $p$, se al termine di questa fase il numero di elementi nel campione rimane invariato, allora l'algoritmo fallisce.
+
+Dopo la fase di scarto di ciascun elemento del 50\%, si aspetta di avere la metà degli elementi arrivati nella stream $th/2$. Dopo lo svuotamento nel campione si sono visti $th$ elementi. Da qui in poi la probabilità si dimezza, passa a 50\%, quindi per inserire un nuovo elemento nel campione bisogna vederne 2.
+Dopo che il campione si è riempito una volta e si è svuotato, si aspetta che il numero di elementi nel campione sia pari alla metà del numero di elementi distinti che si sono visti, poiché la risposta dell'algoritmo è numero di elementi nel campione oer $1/p$.
+La variabile $p$ conta quante volte è stato dimezzato il campione, ovvero quante volte il campione si è riempito.
+
+L'algoritmo memorizza $th$ elementi, $\log(m)$ bit per elemento, quindi occupa uno spazio di complessità:
+\begin{gather*}
+    O\left(\log(m)\cdot\frac{1}{\varepsilon^2}\cdot\left(\log(n)+\log\left(\frac{1}{\delta}\right)\right)\right)
+\end{gather*}
+
+
+Si vuole dimostrare che l'algoritmo restituisce un valore $t$ con probabilità maggiore di $1-\delta$ tale che $t\in[t_\mathcal{J}-\varepsilon,t_\mathcal{J}+\varepsilon]$.
+
+
+Si vuole dimostrare che l'algoritmo fallisce nella fase di scarto con probabilità minore di $\delta/8$.
+Viene considerato fallimento se $p$ raggiunga un valore molto piccolo, con probabilità minore di $\delta/4$.
+Oppure se $p$ non è molto piccolo, produce un valore fuori dall'intervallo di $t_\mathcal{J}$, con probabilità minore di $\delta/4$
+
+L'algoritmo non fallisce con probabilità complementare:
+\begin{gather*}
+    1-\frac{\delta}{8}-\frac{\delta}{4}-\frac{\delta}{4}>1-\delta
+\end{gather*}
+
+Un fallimento avviene quando il campione è pieno, ed il taglio non scarta nessuno degli $th$-elementi del campione.
+Questo avviene con probabilità $1/2^{th}$:
+\begin{gather*}
+    \frac{1}{2^{\left\lceil\frac{12}{\varepsilon^2}\cdot\log\left(\frac{8n}{\delta}\right)\right\rceil}}<\frac{1}{2^{\log(8n/\delta)}}=\frac{\delta}{2n}
+\end{gather*}
+
+La probabilità che non scarti niente è una funzione esponenzialmente piccola rispetto alla dimensione del campione, quindi realisticamente la probabilità è molto minore.
+Nella analisi successive, si può non considerare questo caso di fallimento, poiché già considerato.
+
+Quando arriva un elemento dallo stream si effettuano sempre due passi, si rimuove $a_i$ se è presente, e si reinserisce con probabilità $p$, ed il secondo passo consiste nel tagliare gli elementi del campione con probabilità $1/2$ se il campione è di dimensione $th$.
+
+Con questa definizione di passi il numero di passi svolti dall'algoritmo è il numero degli elementi che arrivano per due.
+Si definisce con $D_i$ l'insieme di elementi distinti che sono arrivati dopo $i$ passi dell'algoritmo, in particolare la dimensione di $2n$, dell'algoritmo interno è proprio il numero di elementi distinti $|D_{2n}|=t_\mathcal{J}$.
+Si definisce $Sam_i$ e $p_i$ l'insieme campione e la variabile $p$ dopo aver svolto $i$ passi.
+Infine si utilizza una variabile binaria $b_i^x$, $x$ rappresenta un generico elemento già visto sullo stream, $x\in D_i$., questa variabile vale uno se questo elemento $x$ appartiene al campione, zero altrimenti.
+La dimensione del campione è pari alla somma di queste variabili:
+\begin{gather*}
+    |Sam_i|=\displaystyle\sum_{x\in D_i}b_i^x
+\end{gather*}
+Da questi bound di concentrazione, si intuisce che verrà utilizzato Chernoff.
+
+Si ha un primo lemma:
+\begin{quotation}
+    Un qualsiasi elemento $x\in D_i$ è contenuto nel campione $Sam_i$ con probabilità $p_i$:
+    \begin{gather*}
+        \mathbb{E}(b_i^x)=p_i
+    \end{gather*}
+    La probabilità è equiprobabile su tutti i campioni. Nel momento in cui si sta guardando la variabile avrà valore:
+    \begin{gather*}
+        p=\frac{1}{2^k}\ \ k\in\mathbb{N}
+    \end{gather*}
+    Considerando $1/2^q$, per qualche valore $q\leq k$, questo è il valore della variabile $p$, prima che la scorsa occorrenza di $x$ arriva dalla stream.
+    La scorsa occorrenza di $x$ arriva sulla stream e viene rimossa e reinserita con probabilità $1/2^q$.
+    Dopodiché l'algoritmo esegue $k-q$ tagli, ed ogni taglio mantiene $x$ con probabilità $1/2$, allora $x$ è in $Sam_i$ con probabilità:
+    \begin{gather*}
+        \frac{1}{2^q}\cdot\frac{1}{2^{k-q}}=\frac{1}{2^k}
+    \end{gather*}
+    Quindi ciascun elemento che si è visto nella storia dello stream ha la stessa probabilità di essere contenuto nel campione.
+\end{quotation}
+
+Il secondo lemma:
+\begin{quotation}
+    Il valore atteso della dimensione del campione è data da:
+    \begin{gather*}
+        \mathbb{E}(|Sam_i|)=|D_i|\cdot p_i\\
+        \mathbb{E}(|Sam_i|)=\mathbb{E}\left(\sum_{x\in D_i}b_i^x\right)=\sum_{x\in D_i}\mathbb{E}(b_i^x)=\sum_{x\in D_i}p_i=|D_i|\cdot p_i
+    \end{gather*}
+    La dimensione del campione che si aspetta è pari alla dimensione di $D_{2n}$, il numero di elementi distinti che sono passati sullo stream, per cui la sua dimensione è la risposta che si cerca del problema. $p_{2n}$ è la probabilità finale, quindi si aspetta che il campione al termine dell'algoritmo valga:
+    \begin{gather*}
+        \mathbb{E}(|Sam_{2n}|)=t_\mathcal{J}\cdot p_{2n}
+    \end{gather*}
+    Questo giustifica il valore restituito dall'algoritmo.
+\end{quotation}
+
+Il terzo lemma:
+\begin{quotation}
+    Sia $\ell=\lceil\log(4t_\mathcal{J}/th)\rceil$, la soglia minima che dipende dal numero di elementi distinti, allora:
+    \begin{gather*}
+        \Pr(p_{2n}<\frac{1}{2^\ell})<\frac{\delta}{4}
+    \end{gather*}
+    Considerando un passo qualsiasi $i\in [1,3,\cdots,2n-1]$, si vuole dimostrare che la probabilità $p_i$ sia minore di questo valore con probabilità minore di $\delta/8n$:
+    \begin{gather*}
+        \Pr\left(p_i=\frac{1}{2^\ell}\land p_{i+1}=\frac{1}{2^{\ell+1}}\right)<\frac{\delta}{8n}
+    \end{gather*}
+    Affinché questo sia successo, il campione si deve essere riempito al passo $i$, altrimenti non si avrebbe dimezzato la probabilità, quindi la probabilità che succeda questo evento equivale alla probabilità che il campione sia pieno dopo $i$ passi:
+    \begin{gather*}
+        \Pr(|Sam_i|=th)=|D_i|\cdot p_i
+    \end{gather*}
+    La probabilità è nota, $p_i=1/2^\ell$, mentre $D_i$  non è noto, è sicuramente minore uguale di $t_\mathcal{J}$
+    \begin{gather*}
+        \Pr(|Sam_i|=th)=\frac{|D_i|}{2^\ell}=\frac{|D_i|}{2^\lfloor\log(4t_\mathcal{J}/th)\rceil}\leq\frac{t_\mathcal{J}}{2^{\log(4t_\mathcal{J}/th)-1}}=\frac{2t_\mathcal{J}}{4t_\mathcal{J}/2}=\frac{th}{2}
+    \end{gather*}
+    La probabilità che il campione sia completamente pieno è piccola, avendo un valore atteso della metà della dimensione totale:
+    \begin{gather*}
+        \Pr(|Sam_i|=th)\leq\Pr(|Sam_i|\geq th)\leq\Pr\left(|Sam_i|-\frac{th}{2}\geq\frac{th}{2}\right)
+    \end{gather*}
+    Utilizzando la disuguaglianza di Chernoff, si ha che questa probabilità è al massimo:
+    \begin{gather}
+        \Pr\left(|Sam_i|-\frac{th}{2}\geq\frac{th}{2}\right)\leq e^{-\frac{th}{6}}\leq e^{-\frac{12\cdot\log(8n/\delta)}{6\varepsilon^2}}<2^{-\log(8n/\delta)}=\frac{\delta}{8n}
+    \end{gather}
+\end{quotation}
+
+Le formule di Chernoff è applicabile se la variabile considerata è la somma di variabili binarie indipendenti. Questo non è propriamente vero per $b_i^x$, dato che la probabilità che un'elemento è nel campione dipende la probabilità che altri elementi siano nel campione.
+Per risolvere questo problema si crea un ulteriore algoritmo che non rimuove elementi, dove le variabili sono veramente indipendenti. In questo algoritmo quando arriva un elemento $a_i$, lo rimuove dal campione se è presente e lo aggiunge con probabilità $p_i$.
+Anche nell'analisi successiva si assume che le variabili $b_i^x$ siano indipendenti, potendolo dimostrare analogamente sull'algoritmo gemello.
+
+Si considera la terza assunzione di fallimento, assumendo che non diventi mai piccolo e che non fallisca, restituisce una risposta lontana con probabilità minore di $\delta/4$.
+Per il terzo lemma, si suppone che $p_{2n}\geq1/2^\ell$. La probabilità che l'algoritmo restituisce una risposta sbagliata è:
+\begin{gather*}
+    \Pr(t<(1-\varepsilon)\cdot t_\mathcal{J}\lor t>(1+\varepsilon)\cdot t_\mathcal{J})\\
+    \Pr\left(|Sam_{2n}|<(1-\varepsilon)\cdot t_\mathcal{J}\cdot p_{2n}\lor |Sam_{2n}|>(1+\varepsilon)\cdot t_\mathcal{J}\cdot p_{2n}\right)
+\end{gather*}
+
+Usando il corollario del secondo lemma, $\mathbb{E}(|Sam_{2n}|)=t_\mathcal{J}\cdot p_{2n}$:
+\begin{gather*}    
+    \Pr\left(|Sam_{2n}|-\mathbb{E}(|Sam_{2n}|)<\varepsilon\cdot \mathbb{E}(|Sam_{2n}|)\lor |Sam_{2n}|-\mathbb{E}(|Sam_{2n}|)>\varepsilon\cdot \mathbb{E}(|Sam_{2n}|)\right)\\
+    \Pr\left(||Sam_{2n}|-\mathbb{E}(|Sam_{2n}|)|<\varepsilon\cdot \mathbb{E}(|Sam_{2n}|)\right)
+\end{gather*}
+
+Si può applicare nuovamente la disuguaglianza di Chernoff:
+\begin{gather*}
+    \Pr\left(||Sam_{2n}|-\mathbb{E}(|Sam_{2n}|)|<\varepsilon\cdot \mathbb{E}(|Sam_{2n}|)\right)\leq2e^{-\frac{\varepsilon^2\cdot t_\mathcal{J}\cdot p_{2n}}{3}}
+\end{gather*}
+Sfruttando la condizione che $p_{2n}\geq1/2^\ell$ si ha:
+\begin{gather*}
+    p_{2n}\geq\frac{1}{2^{\lfloor\log(4t_\mathcal{J}/th)\rceil}}\geq\frac{1}{2^{\log(4t_\mathcal{J}/th)}}=\frac{th}{4t_\mathcal{J}}\\
+    2e^{-\frac{\varepsilon^2\cdot t_\mathcal{J}\cdot p_{2n}}{3}}\leq2e^{-\frac{\varepsilon^2\cdot \cancel{t_\mathcal{J}}\cdot th}{12\cancel{t_\mathcal{J}}}}
+\end{gather*}
+Usando il valore di $th$ definito precedentemente si ha:
+\begin{gather*}
+    2e^{-\frac{\varepsilon^2\cdot th}{12}}\leq2e^{-\log(8n/\delta)}=2e^{\log(\delta/8b)}=2\left(\frac{\delta}{8n}\right)^{1/\log_e2}<2\frac{\delta}{8}=\frac{\delta}{4}
+\end{gather*}
+
+Si suppone di conoscere $n$ a priori, si può ovviare questa condizione eseguendo diverse istanze dell'algoritmo su varie dimensioni, effettuando delle stime sul dominio di applicazione per determinare $n$.
+
+Gli algoritmi randomizzati sono semplici e tipicamente lavorano bene per problemi su big data, e funzionano bene in una maniera che è dimostrabile.
+
+%% * conclusioni
+
+Avere un'idea di alto livello dell'algoritmo idealizzato permette di considerare successivamente l'effettiva implementazione.
+
 
 \end{document}
