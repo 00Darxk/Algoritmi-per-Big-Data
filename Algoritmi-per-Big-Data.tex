@@ -1962,5 +1962,120 @@ Gli algoritmi randomizzati sono semplici e tipicamente lavorano bene per problem
 
 Avere un'idea di alto livello dell'algoritmo idealizzato permette di considerare successivamente l'effettiva implementazione.
 
+\clearpage
+
+\section{Algoritmi Esponenziali}
+
+\subsubsection{Locality Sensitive Hashing}
+
+% cap. 3 Ullman et. al
+
+Fino ad adesso si è utilizzato LSH per la Jaccard similarity, all'interno di un dataset documentato, individuare le coppie di documenti più simili tra di loro. In generale si guarda agli insiemi ed alla Jaccard similarity degli insiemi. Questa teoria sarebbe sprecata se fosse applicata solamente in questo dominio. 
+È possibile costruire famiglie di similarità, utilizzando altri tipi di distanze, euclidee e non.
+
+% ** recap
+
+LSH si applicava ad una matrice di firme $M$, con colonne di dimensione molto limitata rispetto alla matrice caratteristica. La similarità dei vettori di questa matrice di firme è analoga alla similarità delle colonne della matrice caratteristica. Si creano un numero ampio di bucket, in modo che due colonne in una stessa banda, vengono inserite nello stesso bucket, solamente se sono identiche.
+Si vuole migliorare il numero di bande $b$ e righe per banda $r$, per diminuire il numero di falsi positivi.
+
+La funzione di hash non si applica a due elementi contemporaneamente, si applica a due elementi distinti, e se vengono inseriti nello stesso bucket, $h(x,y):=h(x)=h(y)$.
+Una famiglia di funzioni di questa tipologia viene chiamata famiglia di funzioni di hash, mentre una famiglia di funzioni LS o $(d_1,d_2,p_1,p_2)-$sensitive è una famiglia di funzioni di hash, dove per ogni funzione $h\in\mathcal{H}$, se due elementi $x,y$ sono 
+
+La similarità di Jaccard corrisponde a $\Pr[h(x)=h(y)]=SIM(x,y)$...
+
+Una volta che si ha una famiglia $(d_1,d_2,p_1,p_2)-$sensitive, si possono comporre queste funzioni con costruzioni AND o OR, per spingere $p_1^*$ verso uno e $p_2^*$ verso zero.
+
+%% ** fine recap
+
+Le distanze si possono dividere in distanze euclidee e distanze non euclidee.
+\begin{itemize}
+    \item Distanze euclidee si basano sulla distanza tra i punti all'interno dello spazio. Lo spazio euclideo è uno spazio denso, dati due punti, nel continuo, è presente un numero non finito di punti tra questi due. In spazi discreti invece non è vero che tra due punti a coordinate intere c'è sempre un altro punto a coordinate intere.
+    \item Le distanze non euclidee non si basano sulla posizione dei punti nello spazio, ma si basa sulle proprietà dei punti, e spesso sono artificiali, come la distanza di Jaccard, la distanza coseno, la distanza di hamming, etc. Dipende da certe proprietà degli oggetti di cui si sta parlando. 
+\end{itemize}
+
+Le distanze metriche sono non negative, sono zero solo se i due punti coincidono, sono simmetriche, e rispettano la disuguaglianza triangolare.
+Uno spazio euclideo $k-$dimensionale è uno spazio dove i punti sono vettori composti da $k$ valori reali, si può definire la distanza $L_2$ tra due punti $x$ e $y$ in questo spazio, come la distanza in linea retta tra questi due punti:
+\begin{gather*}
+    d_{L_2}(x,y)=\sqrt{\sum_i(x_i-y_i)^2}
+\end{gather*}
+La distanza $L_1$, chiamata anche norma dei tassisti o Manhattan distance, è una distanza che permette di viaggiare solamente orizzontalmente o verticalmente, ricordando l'isola di Manhattan con la sua griglia stradale. Potendo muoversi solamente parallelamente agli assi si attraversano i moduli delle differenze dei singoli componenti:
+\begin{gather*}
+    d_{L_1}(x,y)=\sum_i|x_i-y_i|
+\end{gather*}
+La metrica $L_{\infty}$ è il massimo delle differenze assolute tra le dimensioni:
+\begin{gather*}
+    d_{L_r}(x,y)=\big(\sum_i|x_i-y_i|^r\big)^{{1}/{r}}\\
+    d_{L_\infty}=\lim_{r\to\infty} L_r=\max_i|x_i-y_i|
+\end{gather*}
+Queste sono le metriche nello spazio euclideo usate.
+
+La distanza coseno descrive l'angolo tra due vettori, quello che misura è il coseno di questo angolo. Dati due punti è di interesse la direzione del punto. Se il vettore raddoppia, l'angolo tra i due rimane lo stesso, non sono vettori fisici, partono tutti dall'origine ed hanno solamente una direzione, e non è di interesse il punto di applicazione. Calcolando il prodotto scalare tra i due vettori, e normalizzandolo con la norma dei due vettori si ottiene il coseno, per ottenere l'angolo $\theta$ invece si applica l'arcocoseno:
+\begin{gather*}
+    d(x,y)=\theta=\arccos\left(\frac{x\cdot y}{||x||\cdot||y||}\right)
+\end{gather*}
+
+Questa distanza è compresa $0\leq d\leq180$. Su questa distanza valgono le proprietà delle distanze, è non negativa, vale la proprietà di identità, è simmetrica, la disuguaglianza triangolare ha una valenza fisica evidente.
+
+Un'altra metrica notevole è l'\textit{edit distance}, il numero più piccolo di inserimenti o cancellazioni per rendere due stringhe uguali. Ha particolare rilevanza quando si parla di stringhe, ma si può applicare ogni volta che si lavora con sequenze di elementi. Un ulteriore definizione utilizza il concetto di \textit{Longest Common Subsequence}, LCS, la sotto-sequenza più grande comune tra due stringhe. Se si guarda alla parte comune più grande tra due stringhe, per ottenere una dall'altra, si tolgono elementi dalla prima per rimanere con la parte comune, ed in seguito si inseriscono tutti gli elementi per ottenere la seconda stringa.
+Un algoritmo ottimo per costruire la trasformazione è costruire la LCS, da $x$ si va alla LCS, e dalla LCS si va ad $y$, inserendo gli elementi rimanenti, quindi la distanza si può definire come:
+\begin{gather*}
+    d(x,y)=|x|+|y|+2|LCS(x,y)|
+\end{gather*}
+
+% Per questa non vale la distanza triangolare, poiché arrivare ad una stringa intermedia potrebbe comprendere la LCS, quindi essere parte del percorso ottimale per ottenere la seconda stringa. %% TODO this
+
+
+La distanza di hamming lavora su vettori di bit, e consiste nel numero di bit per cui i due vettori differiscono, è una distanza metrica, la disuguaglianza triangolare è verificata poiché il numero di componenti per cui differiscono due elementi si sommano per cui non è conveniente passare per un vettore intermedio.
+
+%% ** LSH su Cosine Distance
+
+La distanza coseno è una delle più importanti, su sistemi RAG individuare la distanza tra due vettori è molto importante per ottenere vettori che rappresentano informazioni rilevanti. Quando due vettori hanno un angolo piccolo, puntano alla stessa direzione, viceversa, quando puntano a direzioni diverse, non hanno una correlazione, mentre se sono su direzioni opposte sono opposte tra di loro.
+
+Si considerano due vettori $x$ e $y$, questi definiscono un piano $\pi_{xy}$ sull'insieme $\mathbb{R}^k$ su cui giacciono. Si prende un iperpiano casuale $\pi_v$, un piano è il luogo dei punti con prodotto scalare nullo con un vettore, in questo caso il vettore $v$ passa per l'origine $O$, quindi anche l'iperpiano $\pi_v$ passa per l'origine $O$. Per ottenere questo iperpiano è sufficiente scegliere casualmente un vettore.
+Si possono avere due situazioni diverse:
+\begin{itemize}
+    \item I vettori $x$ e $y$ si trovano su lati opposti dell'iperpiano $\pi_v$, la linea $\ell$ generata dall'intersezione dei due iperpiani si trova tra i due vettori $x$ e $y$
+    \item Invece i due vettori si possono trovare entrambi sullo stesso lato, quindi $x,y$ si trovano sullo stesso semipiano tagliato dalla linea $\ell$ 
+\end{itemize}
+
+
+Per capire su quale lato si trovano $x$ e $y$, si considera il prodotto scalare tra questi due vettori per $v$. Se il prodotto tra questi due vettori è maggiore di zero, l'angolo è minore di $90^\circ$ quindi si trova da un lato, mentre se è minore di zero, l'angolo è maggiore di $180^\circ$. Tuttavia, non si potrebbe usare $v$ poiché questo non giace né su $\pi_v$ né su $\pi_{xy}$, è un vettore scelto casualmente, bisognerebbe usare la proiezione di $v$ sull'iperpiano $\pi_{xy}$.
+Quando si calcola il prodotto scalare tra $v$ o la proiezione di $v$ su $\pi_{xy}$ per $x,y$ il risultato è uguale, poiché la componente ortogonale di $v$ si cancella.
+
+%% TODO add img
+
+I due vettori $x,y$ formano un certo angolo $\theta$, questi vengono separati quando la linea $\ell$ separa $x$ e $y$, questa probabilità è direttamente proporzionale alla dimensione di $\theta$. Per ogni vettore l'iperpiano ortogonale si può generare considerando il vettore opposto, per ogni iperpiano c'è anche l'iperpiano opposto, con una rotazione di $180^\circ$. Per cui la probabilità che un iperpiano separai due vettori con un angolo $\theta$ tra di loro è dato da $\theta/180$, analogamente la probabilità che un iperpiano non separi due vettori $x,y$ è $1-\theta/180$.
+
+
+Ogni vettore $v$ ha una funzione di hash con due bucket:
+\begin{itemize}
+    \item $h_v(x)=+1$ se $x\cdot v\geq0$
+    \item $h_v(x)=-1$ se $x\cdot v\leq0$
+\end{itemize}
+
+La probabilità che ci sia una collisione per questa famiglia di funzioni è dato da $\theta/180$, per cui questa famiglia di funzioni è $(d_1,d_2,1-d_1/180,1-d_2/180)-$sensitive. Somigliano molto alle funzioni della similarità di Jaccard, dove si usa $180$ per normalizzare il valore di probabilità. Nel momento in cui si ha una famiglia di funzioni di questo tipo si possono applicare costruzioni AND/OR arbitrarie per cambiare la probabilità, senza necessariamente applicare la strategia in bande.
+
+Mentre con MinHash si ottiene una matrice di firme che che corrispondono agli indici del valore corrispondente nella colonna, la matrice di firme in questo caso crea una matrice contenente solamente $\pm1$. Due vettori sono candidati simili se prendendo tanti iperpiani si comportano allo stesso modo. Analogamente alla funzione di MinHash, dove si utilizzano permutazioni uniformemente casuali.
+
+%% *** LSH per la distanza euclidea
+
+%% *** LSH per la distanza di hamming
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 \end{document}
