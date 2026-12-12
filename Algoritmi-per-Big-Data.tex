@@ -893,7 +893,7 @@ Se la dimensione del problema è piccola, si può calcolare qualunque ordine sta
         \displaystyle T\left(\left\lceil\frac{n}{5}\right\rceil\right)+T\left(\left\lceil\frac{7n}{10}\right\rceil\right)+cn&n>5
     \end{cases}
 \end{gather*}
-% Per ottenere il fattore $7n/10$, %% TODO
+% Per ottenere il fattore $7n/10$, %% TODO add origine fattore 7n/10 in QuickSelect
 
 Supponendo che $T(n)\leq hn$, per una qualche costante $h$, nel caso base si ha $T(n)\leq d\leq hn$, questo vale per $h\geq d$.
 Invece per $n>5$, si ha:
@@ -902,7 +902,7 @@ Invece per $n>5$, si ha:
 \end{gather*}
 Questo è valido per $h\geq 10c$.
 
-%% TODO
+%% TODO fix wording, add missing (?)
 Quindi questo algoritmo è lineare nel caso peggiore per $h=\max(10c, d)$.
 
 
@@ -1439,7 +1439,76 @@ Esistono altri tipi di similarità, distanza tra stringhe, etc...
 
 \section{Streaming Algorithm}
 
-%% TODO 17/11/26
+Ad oggi in molti campi dati massivi arrivano in continuazione, ed è necessario poter calcolare statistiche su questi dati progressivamente.
+Questi calcoli devono essere effettuati sui dati in arrivo, ma essendo dati massimi non possono essere memorizzati in memoria, non possono neanche essere conservati per analisi future poiché questi dati sono in continuo arrivo e devono essere processati immediatamente.
+
+Algoritmi che vengono applicati in queste situazioni si chiamano \textit{streaming algorithms}, dato che analizzano una \textit{stream} di dati di input, senza poter tornare indietro negli elementi.
+Si possono applicare in vari campi:
+\begin{itemize}
+    \item Monitoraggio di rete, dove un numero massivo di pacchetti viene generato costantemente. Per rilevare anomalie, guasti, problemi di sicurezza, ect.
+    \item Rilevamento di frodi, usati nelle banche per analizzare in tempo reale le transazioni, cercando di identificare le potenziali frodi.
+    \item Reti di sensori sparsi su ampie aree geografiche, per analizzare le condizioni ambientali, atmosferiche, etc.
+    \item Sistemi di sorveglianza
+    \item Siti di E-commerce per analizzare le interazioni degli utenti
+    \item Motori di ricerca, social network feeds, manutenzione predittiva dell'industria 4.0
+\end{itemize}
+
+Tutte queste applicazioni hanno in comune la presenza di grandi mole di dati in continuo arrivo, che deve essere costantemente analizzata.
+
+\subsection{Nozioni di Statistica}
+
+\subsection{Predicting}
+
+Algoritmi di streaming hanno ipotesi simili tra di loro.
+Si considera una sequenza di $n$ elementi $a_1,\cdots,a_n$, composta da interi positivi, compresi in $[1,m]$. Si pone la domanda di individuare il massimo valore in questa sequenza, avendo a disposizione solamente spazio logaritmico in funzione della dimensione dei valori $O(\log m)$, per cui non si possono memorizzare tutti gli elementi.
+
+Si inizializza una variabile $X$ ad un valore $0$. Per ogni elemento $a_i$ analizzato, se questo valore è maggiore di $X$, si assegna $X=a_i$, altrimenti si scarta. Alla fine della stream, questo valore conterrà il massimo valore.
+Memorizzando un unico elemento di valore al massimo $m$, viene usato un numero di bit massimo pari a $\log m$.
+
+Un altro problema semplice rappresenta individuare elementi mancanti da una sequenza di $n-1$ numeri, $a_1,\cdots,a_{n-1}$. Questi elementi sono interi unici di valore compreso in $[1,n]$, tra questi si vuole individuare il valore mancante, potendo utilizzare al massimo uno spazio logaritmico $O(\log n)$.
+Non è possibile memorizzare tutti gli elementi nell'intervallo $[1,n]$, altrimenti sarebbe triviale individuare quello mancante.
+
+Si definisce $a$ l'elemento mancante, e si inizializza una variabile $X=0$. Per ogni elemento $a_i$ si somma il suo valore a $X$: $X\leftarrow X+a_i$.
+Quando la stream finisce si calcola la somma di tutti gli elementi $S=1+\cdots+n=n(n+1)/2$, e si sottrae la somma, parziale, $X$. Sapendo che manca un singolo elemento $S=X+a$, quindi $a=S-X$.
+Il valore massimo che viene conservato è $n(n+1)/2$, richiede uno $\log(n(n+1)/2)$ bit di spazio:
+\begin{gather*}
+    \log(n(n+1)/2)=\log n + \log(n+1)-\log2=O(\log(n))
+\end{gather*}
+
+Se i numeri mancanti sono due, allora si può considerare la somma dei quadrati: $Q=1^2+\cdots+n^2$, insieme alla normale somma $S$. Si utilizzano quindi due somme parziali $X\leftarrow X+a$, per la somma normale, e $Y\leftarrow Y+a^2$ per la somma dei quadrati.
+Potendo calcolare facilmente $Q=n(n+1)(2n+1)/6$, si determinano i due valori risolvendo il sistema:
+\begin{gather*}
+    \begin{cases}
+        a+b+X=S\\
+        a^2+b^2+Y=Q
+    \end{cases}
+\end{gather*}
+
+Il valore più grande memorizzato è $n(n+1)(2n+1)/6$, richiede quindi $O(\log n)$ bit di spazio.
+
+Invece, se i numeri mancanti sono $k$, si considerano le somme parziali delle potenze $j-$esime degli elementi visti nello stream. Si calcola con la formula di Faulhaber la somma delle potenze $j-$esime dei primi $n$ interi.
+Per ognuna di queste si costruisce un'equazione sulle $k$ variabili, ottenendo un polinomio di grado $k$ le cui soluzioni sono i valori mancanti, tuttavia non esiste una soluzione in forma chiusa per valori $k\geq5$.
+Si impiega uno spazio $O(k^2\cdot\log n)$.
+
+Un altro tipo di algoritmi consiste nel predire il valore successivo in una sequenza. Considerando tutti gli elementi in $[1,n]$, senza valore mancanti, si vuole predire il valore $a_i'$ prima che arrivi nella sequenza, $a_i$.
+
+Si potrebbe memorizzare in $n$ bit $b_1,\cdots,b_n$ un uno se si è incontrato l'elemento corrispondente, e zero altrimenti, aggiornando i bit man mano che si avanza nella sequenza.
+
+Per il primo elemento $a_1$ si hanno $n$ opzioni, quindi la probabilità sia corretto è $1/n$, per il successivo $a_2$ $1/n-1$, etc.
+
+Il numero atteso di elementi predetti correttamente è quindi:
+\begin{gather*}
+    \mathbb{E}(\Pr(a_i'=a_i))=\sum_{i=1}^n\frac{1}{i}\approx\ln n
+\end{gather*}
+
+Tuttavia, sono disponibili solamente $m$ bit, quindi non è possibile associare ogni valore nell'intervallo con un bit.
+Si potrebbe associare il sotto-insieme $[1,m]$ a dei bit, osservando $\ln m$ predizioni corrette, questo risultato potrebbe essere molto minore rispetto a $\ln n$.
+
+
+% [Menuhin, Naor, ITCS 2022]
+
+Utilizzando $\log^2n$ bit si può ottenere un risultato molto vicino a $n$ bit. Si rappresentano $\log n$ sottoinsiemi di $1,\cdots,n$, il primo contenente i primi due elementi, il secondo i primi quattro. L'$i-$esimo insieme conterrà i primi $2^i$ elementi. Per ognuno di questi sottoinsiemi si considera il numero di elementi già visti nell'insieme, e la somma di questi valori.
+Quando arriva un sottoinsieme ha un unico elemento rimanente non visto, si sceglie quello. Predice correttamente l'ultimo elemento di ogni sotto-insieme, tra i $\log n$. La probabilità che l'ultimo elemento di ogni insieme non è l'ultimo elemento dell'insieme successivo è $1/2$. Per cui il valore atteso di predizioni corrette è $\log n/2$.
 
 \subsection{Counting}
 
@@ -1516,7 +1585,7 @@ Per ogni elemento nella seconda parte dello stream $i>s$, quando arriva $x_i$, s
     Si dimostra per induzione, considerando il caso base $t=s$, $\Pr(x_i\in_tS)=1$.
     Si considera ora il caso induttivo per un qualche $t>s$, se $i=t$ allora $x_i$ si aggiunge con probabilità $s/t$ per costruzione. 
     %% !
-    %% TODO 
+    %% TODO continue...
     Essendo gli eventi indipendenti tra di loro, la probabilità è data dal prodotto dei due eventi
     \begin{gather*}
         \Pr(x_i\in_t S)=\Pr(x_i\in_t S\land x_t\to_t S)+\Pr(x_i\in_tS\land x_t\not\to S)=\\
@@ -1585,7 +1654,7 @@ Si può sviluppare questo quadrato interno:
     \mathbb{E}(X^2)-\mathbb{E}^2(X)
 \end{gather*}
 
-Avendo $X_k$ variabili casuali, indipendenti a coppie %% TODO
+Avendo $X_k$ variabili casuali, indipendenti a coppie %% TODO continue prob...
 
 
 Per qualche $\phi>0$, la probabilità che $X$ sia vicina al valore atteso $\mathbb{E}(X)$:
@@ -1624,13 +1693,13 @@ La disuguaglianza di Chernoff afferma:
 
 Si si aumenta lo spostamento rispetto al valore atteso, la probabilità decresce esponenzialmente rispetto allo spostamento...
 
-%% TODO
+%% TODO continue...
 
 Per migliorare il problema del conteggio, si può eseguire più volte l'algoritmo di conteggio, analogamente si può eseguire più volte questo algoritmo, passando come parametri due valore $\varepsilon>0$ e $\eta>0$.
 
 Si vuole creare un algoritmo che produca per ogni istanza $\mathcal{J}$ con soluzione $t_{\mathcal{J}}$, con una probabilità maggiore di $1-\eta$ un valore $t^+$, tale che $t^+\in[(1-\varepsilon)t_{\mathcal{J}},(1+\varepsilon)t_{\mathcal{J}}]$.
 
-%% TODO
+%% TODO continue...
 
 
 Si riduce la varianza, scegliendo appropriati valori piccoli per $\varepsilon$ e $\eta$.
@@ -1966,7 +2035,7 @@ Avere un'idea di alto livello dell'algoritmo idealizzato permette di considerare
 
 \section{Algoritmi Esponenziali}
 
-\subsubsection{Locality Sensitive Hashing}
+\subsection{Locality Sensitive Hashing}
 
 % cap. 3 Ullman et. al
 
