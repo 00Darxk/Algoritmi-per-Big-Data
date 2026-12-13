@@ -37,7 +37,9 @@
 }
 
 \newsavebox{\tempbox} %{\raisebox{\dimexpr.5\ht\tempbox-.5\height\relax}}
-
+\newtheorem{theorem}{Theorem}[subsection]
+\newtheorem{corollary}{Corollary}[theorem]
+\newtheorem{lemma}[theorem]{Lemma}
 
 \makeatother
 \renewcommand{\contentsname}{Indice}
@@ -1457,6 +1459,90 @@ Tutte queste applicazioni hanno in comune la presenza di grandi mole di dati in 
 
 \subsection{Nozioni di Statistica}
 
+Parlando di algoritmi streaming, randomizzati, è di interesse la teoria della probabilità discreta. I processi di interesse hanno solamente un numero contabile, o finito, di possibile risultati.
+Gli algoritmi randomizzati producono un risultato che dipende da un qualche tipo di scelta casuale, per cui possono essere rappresentati da variabili aleatorie, per poter analizzare se il loro risultato si avvicina, con una certa probabilità, al valore voluto.
+
+Il valore atteso di una variabile aleatoria, discreta, $X$ è intuitivamente la media di un grande numero di esperimenti, indipendenti, su $X$.
+Si considera l'insieme dei possibili valori di $X$ $\{x_1,\cdots,x_m\}$, allora il valore atteso di $X$ si può esprimere come la media pesata dalla probabilità di ognuno di questi valori:
+\begin{equation}
+    \mathbb{E}(X)=\sum_{i=1}^mx_i\cdot\Pr(X)x_i
+\end{equation}
+
+\begin{lemma}
+    Il valore atteso della combinazione lineare è la combinazione lineare dei valori attesi: Siano $X_1,\cdots,X_k$ variabili aleatorie, e $c_1,\cdots,c_k$ costanti, è vero che:
+    \begin{equation}
+        \mathbb{E}(c_1\cdot X_1+\cdots+c_k\cdot X_k)=c_1\cdot\mathbb{E}(X_1)+\cdots+c_k\cdot\mathbb{E}(X_k)
+    \end{equation}
+    Questo è valido anche se le variabili aleatori non sono tra di loro indipendenti.
+\end{lemma}
+
+Dati due eventi $A$ e $B$, la probabilità che accada almeno uno dei due, l'unione dei due, è data dalla somma delle loro probabilità, meno la somma della loro intersezione, la probabilità che accada solamente uno di questi:
+\begin{equation}
+    \Pr(A\lor B)=\Pr(A)+\Pr(B)-\Pr(A\land B)
+\end{equation}
+
+Due eventi $A$ e $B$, si dicono tra di loro mutualmente esclusivi, se non possono verificarsi entrambi, per cui $\Pr(A\land B)=0$, e la loro unione è semplicemente:
+\begin{gather*}
+    \Pr(A\lor B)=\Pr(A)+\Pr(B)
+\end{gather*}
+
+Data una variabile aleatoria $X$, la sua varianza $\mathbb{V}(X)$ misura la distanza in media di una variabile aleatoria $X$ dal suo valore atteso $\mathbb{E}(X)$. 
+Quando si misura la distanza media tra questi valori si prende il quadrato della differenza, poiché rimuove i valori negativi:
+\begin{gather*}
+    \mathbb{V}(X)=\mathbb{E}((X-\mathbb{E}(X))^2)
+\end{gather*}
+Guardando al risultato di un esperimento, la presenza di un certo valore atteso può essere dovuta a certi contributi negativi.
+Si può sviluppare questo quadrato interno:
+\begin{gather*}
+    \mathbb{E}((X-\mathbb{E}(X))^2)=\mathbb{E}(X^2-2X\mathbb{E}(X)+\mathbb{E}(X)^2)=\mathbb{E}(X^2)-2\mathbb{E}(X)\mathbb{E}(X)+\mathbb{E}^2(X)=\\
+    \mathbb{E}(X^2)-\mathbb{E}^2(X)
+\end{gather*}
+
+Siano $X_1,\cdots,X_k$ variabili aleatorie, si dicono indipendenti a coppie, se per ogni valore distinto $1\leq i,j\leq k$, è vero che:
+\begin{equation*}
+    \Pr(X_i=a\land X_j=b)=\Pr(X_i=a)\cdot\Pr(X_j=b)
+\end{equation*}
+
+\begin{lemma}
+    La varianza è lineare rispetto alla somma: Siano $X_1,\cdots,X_k$ variabili aleatorie indipendenti a coppie, allora è vero che:
+    \begin{equation}
+        \mathbb{V}(X_1+\cdots+X_k)=\mathbb{V}(X_1)+\cdots+\mathbb{V}(X_k)
+    \end{equation}
+\end{lemma}
+
+\subsubsection{Concentration Bounds}
+
+Sarebbe utile poter affermare con una certa probabilità che una variabile aleatoria $X$ è vicina al suo valore atteso $\mathbb{E}(X)$, ovvero, per un qualche valore $\phi>0$:
+\begin{gather*}
+    \Pr(|X-\mathbb{E}(X)|>\phi\cdot\mathbb{E}(X))\leq\varepsilon
+\end{gather*}
+Per un valore arbitrario di probabilità $\varepsilon$, sufficientemente piccolo. Questo viene chiamato \textit{concentration bound}, verificato attraverso diverse disuguaglianze.
+
+\begin{theorem}[Disuguaglianza di Markov]
+    Sia $X$ una variabile aleatoria, e $a$ un numero reale positivo, allora:
+    \begin{equation}
+        \Pr(X\geq a)\leq\frac{\mathbb{E}(X)}{a}
+    \end{equation}
+\end{theorem}
+
+\begin{theorem}[Disuguaglianza di Chebyshev]
+    Sia $X$ una variabile aleatoria, e $\lambda$ un numero reale positivo, allora:
+    \begin{equation}
+        \Pr(|X-\mathbb{E}(X)|\geq\lambda)\leq\frac{\mathbb{V}(X)}{\lambda^2}
+    \end{equation}
+\end{theorem}
+
+\begin{theorem}[Disuguaglianza di Chernoff]
+    Siano $X_1,\cdots,X_S$ variabili aleatorie indipendenti booleane, con valore in $\{0,1\}$. Sia la loro somma $X=\sum_{i=1}^SX_i$ e sia $\gamma>0$, allora:
+    \begin{gather}
+        \Pr(X\geq(1+\gamma)\cdot\mathbb{E}(X))\leq e^{-{\gamma^2\cdot\mathbb{E}(X)}/{(2+\gamma)}}\\
+        \Pr(X\leq(1+\gamma)\cdot\mathbb{E}(X))\leq e^{-{\gamma^2\cdot\mathbb{E}(X)}/{(2+\gamma)}}\\
+        \Pr(|X-\mathbb{E}(X)|\geq\gamma\cdot\mathbb{E}(X))\leq2e^{-\gamma^2\cdot\mathbb{E}(X)/3}
+    \end{gather}
+\end{theorem}
+
+Si si aumenta lo spostamento rispetto al valore atteso, la probabilità decresce esponenzialmente rispetto allo spostamento.
+
 \subsection{Predicting}
 
 Algoritmi di streaming hanno ipotesi simili tra di loro.
@@ -1511,10 +1597,6 @@ Utilizzando $\log^2n$ bit si può ottenere un risultato molto vicino a $n$ bit. 
 Quando arriva un sottoinsieme ha un unico elemento rimanente non visto, si sceglie quello. Predice correttamente l'ultimo elemento di ogni sotto-insieme, tra i $\log n$. La probabilità che l'ultimo elemento di ogni insieme non è l'ultimo elemento dell'insieme successivo è $1/2$. Per cui il valore atteso di predizioni corrette è $\log n/2$.
 
 \subsection{Counting}
-
-%% TODO teoria di probabilità
-
-Due eventi si dicono mutualmente esclusivi se non possono accadere entrambi: $\Pr(A\lor B)=\Pr(A)+\Pr(B)$.
 
 %% *** Algoritmo di Morris
 
@@ -1642,58 +1724,6 @@ Si denota con $t_\mathcal{J}$ il numero di elementi distinti nell'istanza $\math
 
 Il valore atteso $\mathbb{E}(t)=t_\mathcal{J}$, è corretto, tuttavia, l'algoritmo ha una varianza molto elevata, quindi non è vero che una buona percentuale delle volte l'algoritmo si trova vicino alla risposta giusta. Se si ignora questo $h$ da memorizzare, allora l'algoritmo si memorizza un solo valore reale $X$.
 
-La varianza $\mathbb{V}(X)$ è la misura di quanto una valore casuale $X$ sia lontano adl suo valore atteso $\mathbb{E}(X)$.
-Quando si misura la distanza media tra questi valori si prende il quadrato della differenza, poiché rimuove i valori negativi:
-\begin{gather*}
-    \mathbb{V}(X)=\mathbb{E}((X-\mathbb{E}(X))^2)
-\end{gather*}
-Guardando al risultato di un esperimento, la presenza di un certo valore atteso possa essere dovuta a certi contributi dovuti ai valori negativi.
-Si può sviluppare questo quadrato interno:
-\begin{gather*}
-    \mathbb{E}((X-\mathbb{E}(X))^2)=\mathbb{E}(X^2-2X\mathbb{E}(X)+\mathbb{E}(X)^2)=\mathbb{E}(X^2)-2\mathbb{E}(X)\mathbb{E}(X)+\mathbb{E}^2(X)=\\
-    \mathbb{E}(X^2)-\mathbb{E}^2(X)
-\end{gather*}
-
-Avendo $X_k$ variabili casuali, indipendenti a coppie %% TODO continue prob...
-
-
-Per qualche $\phi>0$, la probabilità che $X$ sia vicina al valore atteso $\mathbb{E}(X)$:
-\begin{gather*}
-    \Pr(|X-\mathbb{E}(X)>\phi\cdot\mathbb{E}(X))\leq\varepsilon
-\end{gather*}
-
-Questo si chiama un intervallo concentrato, dimostrato tramite concentrazione di disuguaglianza.
-
-%% *** Markov inequality
-
-La disuguaglianza di Markov afferma:
-\begin{quotation}
-    Sia $X$ una variabile aleatoria, e $a$ un numero reale positivo, allora:
-    \begin{gather*}
-        \Pr(X\geq a)\leq\frac{\mathbb{E}(X)}{a}
-    \end{gather*}
-\end{quotation}
-
-La disuguaglianza di Chebyshev afferma:
-\begin{quotation}
-    Sia $X$ una variabile aleatoria, e $\lambda$ un numero reale positivo, allora:
-    \begin{gather*}
-        \Pr(|X-\mathbb{E}(X)|\geq\lambda)\leq\frac{\mathbb{V}(X)}{\lambda^2}
-    \end{gather*}
-\end{quotation}
-
-La disuguaglianza di Chernoff afferma:
-\begin{quotation}
-    Siano $X_S$ variabile aleatorie indipendenti, ognuna con valore in $(0,1)$, sia $X=\sum_{i=1}^SX_i$ e sia $\gamma>0$, allora:
-    \begin{gather*}
-        \Pr(X\geq(1+\gamma)\cdot\mathbb{E}(\gamma))\leq e^{-\frac{\gamma^2\cdot\mathbb{E}(X)}{2+\gamma}}\\
-        \Pr(X\leq(1+\gamma)\cdot\mathbb{E}(\gamma))\leq e^{-\frac{\gamma^2\cdot\mathbb{E}(X)}{2+\gamma}}\\
-    \end{gather*}
-\end{quotation}
-
-Si si aumenta lo spostamento rispetto al valore atteso, la probabilità decresce esponenzialmente rispetto allo spostamento...
-
-%% TODO continue...
 
 Per migliorare il problema del conteggio, si può eseguire più volte l'algoritmo di conteggio, analogamente si può eseguire più volte questo algoritmo, passando come parametri due valore $\varepsilon>0$ e $\eta>0$.
 

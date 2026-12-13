@@ -8,6 +8,11 @@ Appunti tratti dal corso di Algoritmi per Big Data, Anno Accademico 2026/27, Dip
 
 ## Contenuti del Corso
 
+- Multidimensional queries: parallelization, spatial/non-spatial partitioning, orthogonal range searching/counting, closest pair, kD-trees, range trees, layered trees, fractional cascading
+- Locality Sensitive Hashing: min-hash and nearest neighbor search
+- Data stream processing: approximate counting, reservoir sampling, bloom filters, number of distinct elements
+- Fixed parameter tractability: kernelization, branching, iterative compression, color coding
+
 ## Materiale Aggiuntivo
 
 ##
