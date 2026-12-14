@@ -1,7 +1,7 @@
 \documentclass{article}
 
 \usepackage{cancel}
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath,amssymb,amsthm}
 \usepackage[includehead,nomarginpar]{geometry}
 \usepackage{graphicx}
 \usepackage{amsfonts} 
@@ -37,8 +37,8 @@
 }
 
 \newsavebox{\tempbox} %{\raisebox{\dimexpr.5\ht\tempbox-.5\height\relax}}
-\newtheorem{theorem}{Theorem}[subsection]
-\newtheorem{corollary}{Corollary}[theorem]
+\newtheorem{theorem}{Teorema}[subsection]
+\newtheorem{corollary}{Corollario}[theorem]
 \newtheorem{lemma}[theorem]{Lemma}
 
 \makeatother
@@ -1598,33 +1598,55 @@ Quando arriva un sottoinsieme ha un unico elemento rimanente non visto, si scegl
 
 \subsection{Counting}
 
-%% *** Algoritmo di Morris
+Il problema del conteggio consiste in una lunga sequenza di elementi in arrivo, con poca memoria disponibile. Questi elementi arrivano uno alla volta, e si vuole contare il numero di questi elementi. Supponendo la sequenza abbia $n$ elementi, sarebbe sufficiente avere una memoria di $O(\log n)$ bit, tuttavia si suppone non si abbia a disposizione memoria sufficiente.
+Avendo a disposizione $O(\log\log n)$ spazio di memoria è possibile approssimare questo numero. Potendo contare $n$ elementi con $O(\log n)$ bit, con $O(\log\log n)$ bit si possono contare il numero di simboli che compongono il numero $n$.
+Si potrebbe stimare l'ordine di grandezza di $n$.
 
-Si vuole dimostrare che $E[2^{X_n}]=n+1$ per l'algoritmo di Morris, $X_n$ è il contatore dopo aver visto $n$ oggetti. Si dimostra per induzione:
-\begin{itemize}
-    \item Si considera il caso base $n=0$, $X_0$: $E(2^{X_0})=1=n+1$, il contatore è ancora a zero, quindi si è visto solo il primo oggetto. Analogamente si potrebbe usare $n=1$ come il caso base
-    \item Si usa la definizione del valore atteso:
+\subsubsection{Algoritmo di Morris}
+
+% ** [Morris, Communications of the ACM 1977]
+
+Avendo $\log n$ bit, si incrementa il contatore binario ogni volta che arriva un nuovo elemento dallo stream, ma avendo $\log\log n$ bit non è così semplice. 
+L'algoritmo di Morris, è uno dei primi algoritmi streaming, utilizzato ancora oggi in molti contesti, sotto diverse variazioni.
+L'algoritmo utilizza caratteristiche probabilistiche, come molti altri algoritmi di streaming.
+
+Si parte da una variabile binaria $X\leftarrow0$, quando un elemento arriva, si incrementa con probabilità $1/2^X$. Al termine della sequenza restituisce $2^X-1$.
+Più elementi arrivano dalla stream, più elementi sono necessari per incrementare $X$, come se stesse contando l'ordine di grandezza, tuttavia questo incremento è probabilistico quindi non è esatto.
+
+Per dimostrare l'efficacia dell'algoritmo, si considera $X_n$ il valore di $X$ dopo $n$ arrivi sulla sequenza, dimostrando che il valore atteso del risultato corrisponde agli elementi visti:
+\begin{equation*}
+    \mathbb{E}(2^{X_n})=n+1
+\end{equation*}
+
+Si dimostra per induzione:
+\begin{proof}
+    Si considera il caso base $n=0$, $X_0$: $\mathbb{E}(2^{X_0})=1=n+1$, il contatore è ancora a zero, quindi si è visto solo il primo oggetto. Analogamente si potrebbe usare $n=1$ come il caso base. Applicando la definizione del valore atteso:
     \begin{gather*}
-        E(2^{X_n})=\sum_i2^i\cdot\Pr(2^{X_n}=2^i)=\sum_i2^i\cdot\Pr(X_n=i)
+        \mathbb{E}(2^{X_n})=\sum_i2^i\cdot\Pr(2^{X_n}=2^i)=\sum_i2^i\cdot\Pr(X_n=i)
     \end{gather*}
     In base a quanto è cresciuto il contatore si hanno varie potenze di due, dal caso base fino ad $n$. I due casi estremi sono quelli in cui si è sempre fatto un incremento, e quindi $2^{X_n}$ è arrivato a $2^n$, oppure è possibile che dopo il primo incremento, necessario, non è stato seguito alcun incremento, rimanendo a $2^1$.
-    $X_n$ diventa $i$ in due situazioni possibili, la prima situazione è quella in cui al passo prima, dopo aver visto $n-1$ oggetti valeva $n-1$, e con questo $n-$esimo oggetto si è incrementato. L'altra situazione, è che dopo aver visto $n-1$ oggetti la variabile già valeva $i$, e non si è incrementata. Questi due eventi sono indipendenti l'uno dall'altro, quindi la probabilità che accadano entrambi è dato dalla loro somma. Considerando il primo evento, la probabilità che al passo $i-1$ venga generato $i-1$ è dato da $1/2^{i-1}$, mentre la probabilità che valga $i$ è data da $(1-1/2^i)$:
+    $X_n$ diventa $i$ in due situazioni possibili:
+    \begin{itemize}
+        \item La prima situazione è quella in cui al passo prima, dopo aver visto $n-1$ oggetti valeva $n-1$, e con questo $n-$esimo oggetto si è incrementato
+        \item L'altra situazione, è che dopo aver visto $n-1$ oggetti la variabile già valeva $i$, e non si è incrementata
+    \end{itemize} 
+    Questi due eventi sono indipendenti l'uno dall'altro, quindi la probabilità che accadano entrambi è data dalla loro somma. Considerando il primo evento, la probabilità che al passo $n$ venga incrementato è dato da $1/2^{i-1}$, mentre la probabilità che non venga incrementato al passo $n$ è data da $(1-1/2^i)$:
     \begin{gather*}
-        \frac{1}{2^{i+1}}\Pr(X_{n-1}=i-1)+\left(1-\frac{1}{2^i}\right)\Pr(X_{n-1}=i)
+        \Pr(X_n=i)=\frac{1}{2^{i+1}}\Pr(X_{n-1}=i-1)+\left(1-\frac{1}{2^i}\right)\Pr(X_{n-1}=i)
     \end{gather*}
     Si inserisce nella sommatoria:
     \begin{gather*}
-        E(2^{X_n})=\sum_i2^i\cdot\left( \frac{1}{2^{i+1}}\Pr(X_{n-1}=i-1)+\left(1-\frac{1}{2^i}\right)\Pr(X_{n-1}=i)\right)\\
-        \underbrace{\sum_i\cdot2\Pr(X_{n-1}=i-1)}_2+\sum_i2^i\cdot\Pr(X_{n-1}=i)-\underbrace{\sum_i\Pr(X_{n-1}=i)}_1
+        \mathbb{E}(2^{X_n})=\sum_i2^i\cdot\left( \frac{1}{2^{i+1}}\Pr(X_{n-1}=i-1)+\left(1-\frac{1}{2^i}\right)\Pr(X_{n-1}=i)\right)\\
+        \underbrace{\sum_i2\Pr(X_{n-1}=i-1)}_2+\underbrace{\sum_i2^i\cdot\Pr(X_{n-1}=i)}_{\mathbb{E}(2^{X_{n-1}})}-\underbrace{\sum_i\Pr(X_{n-1}=i)}_1
     \end{gather*}
     Considerando la terza sommatoria, questa è la somma delle probabilità che un valore valga uno dei possibili valori da $1$ a $n$, questo è pari ad uno, si ha un ragionamento analogo per il primo termine. La seconda sommatoria corrisponde al valore atteso per $n-1$:
     \begin{gather*}
-        E(2^{X_n})=2+\sum_i2^i\cdot\Pr(X_{n-1}=i)-1=1+E(2^{X_{n-1}})=1+(n-1+1)=n-1
+        \mathbb{E}(2^{X_n})=2+\mathbb{E}(2^{X_{n-1}})-1=1+(n-1+1)=n-1
     \end{gather*}
-\end{itemize}
+\end{proof}
 
-Questo algoritmo permette di contare il numero di cifre della rappresentazione del numero vero di oggetti che si hanno visto, usando scelte probabilistiche, con una certa approssimazione. Questo concetto che un algoritmo ha un valore atteso corretto, non è garanzia che l'algoritmo possa essere utilizzato in pratica, questo non impedisce che l'algoritmo restituisca una risposta molto più grande e molto più piccola, avendo il valore atteso corretto, ma errori elevati.
-Per compensare questo problema, si possono eseguire parallelamente varie istanze dell'algoritmo, effettuando una media tra tutte le esecuzioni. Questa è una delle tecniche classiche per compensare un'elevata varianza in algoritmi.
+Questo algoritmo permette di contare il numero di cifre della rappresentazione del numero vero di oggetti che si hanno visto, usando scelte probabilistiche, con una certa approssimazione. Questo concetto che un algoritmo ha un valore atteso corretto, non è garanzia che l'algoritmo possa essere utilizzato in pratica, non impedisce che l'algoritmo restituisca una risposta molto più grande o molto più piccola, avendo il valore atteso corretto, ma errori elevati.
+Per compensare questo problema, si possono eseguire parallelamente varie istanze dell'algoritmo, effettuando una media tra tutte le esecuzioni. Questa è una delle tecniche classiche per compensare un'elevata varianza in questo tipo di algoritmi.
 
 \subsection{Sampling}
 
