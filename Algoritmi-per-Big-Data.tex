@@ -1652,45 +1652,59 @@ Per compensare questo problema, si possono eseguire parallelamente varie istanze
 
 Il sampling è un processo che vuole selezionare uniformemente un sottoinsieme di oggetti da un insieme più grande, rappresentativo della popolazione totale.
 
-L'algoritmo quando riceve l'$i$-esimo oggetto, usando un suo contatore, lo inserisce dentro $S$, sostituendo il suo contenuto con probabilità $1/i$, e con probabilità $1-1/i$ si scarta. Il primo oggetto viene sempre inserito in $S$, i successivi vengono sostituiti o scartati con la stessa probabilità. 
-%% TODO add eg. from slides
+Il sample dovrebbe essere statisticamente rappresentativo del super-insieme, l'efficacia di un sample dipende dall'applicazione, ed esistono molti algoritmi di sampling diversi.
+Si considera il solo problema di sampling di mantenere un sample $S$ su una sequenza di lunghezza ignota $x_1,x_2,\cdots$. Se la lunghezza fosse nota, si potrebbero scegliere un sotto-insieme di elementi con la stessa probabilità $1/n$ dalla sequenza.
 
-La probabilità che un evento dello stream rimanga in $S$ è pari ad $1/n$, dove $n$ è il numero di elementi nello stream:
-\begin{quotation}
-    Ad ogni istante $t$, e per ogni $i\leq t$, si ha $\Pr(x_i\in_t S)=1/t$. Questa probabilità è indipendente da $t$, quindi ogni elemento $i$ è equiprobabile di appartenere ad $S$ in un qualsiasi istante $t$.
-    Visto che la probabilità che un certo oggetto entra in $S$ a tempo $i$ è $1/i$, la probabilità che non entri è $i-1/i$.
+Si considera un sample composto da un singolo elemento, inizializzato al primo elemento visto $S\leftarrow x_1$. L'algoritmo quando riceve l'$i$-esimo oggetto, usando un suo contatore, lo inserisce dentro $S$, sostituendo il suo contenuto con probabilità $1/i$, e con probabilità $1-1/i$ si scarta.
+Più il numero di elementi visti aumenta, più diminuisce la probabilità di inserire l'elemento $x_i$ nel sample.
+La probabilità che un evento dello stream rimanga in $S$ è pari ad $1/n$, dove $n$ è il numero di elementi nello stream.
 
-    La probabilità che un oggetto sia dentro $S$ a tempo $t$ è data dalla probabilità che $x_i$ è entrato dentro $S$ a tempo $i$, per la probabilità che $x_i$ è sopravvissuto fino a tempo $t$:
+\begin{theorem}
+    Ad ogni istante $t$, e per ogni $i\leq t$, si ha:
+    \begin{equation}
+        \Pr(x_i\in_t S)=1/t
+    \end{equation}
+    Ovvero $x_i$ appartiene al tempo $t$ ad $S$ con la stessa probabilità $1/t$
+\end{theorem}
+Questa probabilità è indipendente da $t$, quindi ogni elemento $i$ è equiprobabile di appartenere ad $S$ in un qualsiasi istante $t$.
+\begin{proof}
+    Visto che la probabilità che un certo oggetto entra in $S$ a tempo $i$ è $1/i$, la probabilità che non entri è $1-1/i$.
+
+    La probabilità che un oggetto sia dentro $S$ a tempo $t$ è data dalla probabilità che $x_i$ è entrato dentro $S$ a tempo $i$, per la probabilità che $x_i$ è sopravvissuto fino al tempo $t$:
     \begin{gather*}
-        \Pr(x_i\in_tS)=\Pr(x_i\to_i S)\times \Pr(x_i\in S,i\to t)
+        \Pr(x_i\in_tS)=\Pr(x_i\to_i S)\times \Pr(x_i\in_i S,\forall i\leq t)
     \end{gather*}
-    Si ha la probabilità che $x_i$ entri a tempo $i$, e la probabilità che nessun altro elemento entri in tempo $(i,t]$:
+    Si ha la probabilità che $x_i$ entri a tempo $i$, $1/i$, e la probabilità che nessun altro elemento entri in tempo $(i,t]$, la probabilità che per ognuno di questi istanti non è uscito:
     \begin{gather*}
         \Pr(x_i\in_tS)=\frac{1}{i}\times\prod_k\frac{(i+k)-i}{i+k}
     \end{gather*}
-    Considerando la sommatoria, il denominatore del termine precedente viene semplificato con il numeratore del termine successivo:
+    Considerando la produttoria, il denominatore del termine precedente viene semplificato con il numeratore del termine successivo:
     \begin{gather*}
         \Pr(x_i\in_tS)=\frac{1}{\cancel{i}}\times\frac{\cancel{i+1-1}}{\cancel{i+1}}\times\frac{\cancel{i+2-1}}{\cancel{i+2}}\times\cdots\times\frac{\cancel{t-1}}{t}=\frac{1}{t}
     \end{gather*}
-\end{quotation}
+\end{proof}
 
 \subsubsection{Algoritmo di Waterman}
 
 Per mantenere più elementi, $s$ elementi, si utilizza l'algoritmo R, o di Waterman, o \textit{reservoir sampling}.
 Si considera un insieme $S$ con $s$ spazi, per ogni $i\leq s$, si aggiungono tutti gli elementi dello stream ad $S$: $x_1,\cdots,x_s$.
-Per ogni elemento nella seconda parte dello stream $i>s$, quando arriva $x_i$, si aggiunge con probabilità $s/i$, se viene aggiunto, si scarta un elemento preso casualmente da $S$; ogni elemento viene rimosso con la stessa probabilità.
+Per ogni elemento nella seconda parte dello stream $i>s$, quando arriva $x_i$, si aggiunge con probabilità $s/i$, se viene aggiunto, si scarta un elemento preso casualmente da $S$, ogni elemento viene rimosso con la stessa probabilità.
 
-\begin{quotation}
+\begin{theorem}
     Ad ogni istante di tempo $i\geq s$ e per ogni $i\leq t$, la probabilità che un elemento $x_i$ appartenga al campione è la stessa:
-    \begin{gather*}
+    \begin{gather}
         \Pr(x_i\in_tS)=\frac{s}{t}
-    \end{gather*}
+    \end{gather}
+\end{theorem}
 
-    Si dimostra per induzione, considerando il caso base $t=s$, $\Pr(x_i\in_tS)=1$.
-    Si considera ora il caso induttivo per un qualche $t>s$, se $i=t$ allora $x_i$ si aggiunge con probabilità $s/t$ per costruzione. 
-    %% !
-    %% TODO continue...
-    Essendo gli eventi indipendenti tra di loro, la probabilità è data dal prodotto dei due eventi
+\begin{proof}
+    Si dimostra per induzione, considerando il caso base $t=s$, $\Pr(x_i\in_tS)=1$, essendo il sample $S$ pari a $x_1,\cdots,x_s$.
+
+    Se $t=s$, è triviale, poiché $x_t$ viene aggiunto in $S$ con probabilità $s/t$ per costruzione. Si considera ora il caso induttivo per un qualche $t>s$, con $i<t$, la probabilità che $x_i$ sia dentro il sample $S$ all'istante $t$ è data dalla probabilità che $x_i$ sia presente e $x_t$ venga aggiunto e la probabilità che $x_i$ sia presente e $x_t$ non venga aggiunto.
+
+    La prima probabilità si può esprimere come la probabilità che $x_i$ sia presente all'istante $t-1$, per la probabilità che $x_t$ venga aggiunto, e che $x_i$ non venga rimosso durante l'aggiunta di $x_t$.
+    Analogamente si esprime la seconda come la probabilità che $x_i$ sia presente all'istante $t-1$ per la probabilità che $x_t$ non venga aggiunto.
+    Essendo gli eventi indipendenti tra di loro, la probabilità è data dal prodotto degli eventi:
     \begin{gather*}
         \Pr(x_i\in_t S)=\Pr(x_i\in_t S\land x_t\to_t S)+\Pr(x_i\in_tS\land x_t\not\to S)=\\
         \Pr(x_i\in_{t-1}S)\times\Pr(x_t\to_tS)\times\Pr(S\not\to_t x_i)+\Pr(x_i\in_{t-1}S)\times\Pr(x_t\not\to_tS)
@@ -1704,118 +1718,266 @@ Per ogni elemento nella seconda parte dello stream $i>s$, quando arriva $x_i$, s
         \frac{s}{t-1}\cdot\frac{s}{t}\cdot\left(1-\frac{1}{s}\right)+\frac{s}{t-1}\cdot\left(1-\frac{s}{t}\right)=\\
         \frac{s(s-1+t-s)}{t(t-1)}=\frac{s\cancel{(t-1)}}{t\cancel{(t-1)}}=\frac{s}{t}
     \end{gather*}
-\end{quotation}
+\end{proof}
 
 Se $t<s$ non succede niente di interessante, poiché tutti gli elementi sono compresi nel campione.
 
-%% TODO add 24/11/26 -conteggio
+\subsection{Filtering}
 
+Si vuole filtrare una stream in modo che solo gli elementi che appartengono ad uno specifico insieme possano passare, scartando i rimasti, tuttavia l'insieme a cui appartengono, è più grande dello spazio di memoria.
 
-Si vuole impiegare un tempo di memoria al massimo nell'ordine di $O(m)$, e si vuole calcolare il numero di elementi distinti.
+\subsubsection{Bloom Filter}
+
+Un \textit{bloom filter} è uno strumento per rappresentare in modo sintetico un insieme di elementi, si può usare per rappresentare l'insieme, a costo di avere dei falsi positivi. Questo utilizza funzioni di hash per convertire gli elementi in dati di dimensione fissa.
+
+Un bloom filter realizza un dizionario con un vettore $F$ di $m$ bit, un insieme di funzioni di hash indipendenti $h_1,\cdots,h_k$ che convertono un intero nell'intervallo $[0,m-1]$.
+Utilizza un algoritmo per aggiungere un elemento $x$, impostando per ogni funzione di hash $h_i$, il bit corrispondente di $F$ ad uno, dalla loro applicazione a $x$:
+\begin{gather*}
+    \forall i\in[1,k]\rightarrow F[h_i(x)]=1
+\end{gather*}
+Per verificare se un elemento è presente, si verifica se almeno uno dei bit corrispondenti dall'applicazione di $x$ sulle funzioni di hash $h_i$ in $F$ valga zero, $F[h_i(x)]=0$, altrimenti si considera presente nell'insieme.
+
+In questo modo un bloom filter non ha falsi negativi, alterando il vettore $F$ per ogni elemento dell'insieme, ma potrebbe avere falsi positivi, dovuti a collisioni nella funzione di hash.
+
+Assumendo di avere $k=1$ funzioni di hash,la probabilità che un bit non è settato ad uno quando un elemento viene inserito è data da $1-1/m$. Avendo $k$ funzioni di hash, la probabilità diventa:
+\begin{equation*}
+    \left(1-\frac{1}{m}\right)^k
+\end{equation*}
+Si può esprimere, considerando l'insieme di elementi $m$ molto grande:
+\begin{gather*}
+    \left(1-\frac{1}{m}\right)^k=\left(\left(1-\frac{1}{m}\right)^m\right)^{k/m}\\
+    \lim_{m\to\infty}\left(\left(1-\frac{1}{m}\right)^m\right)^{k/m}=\left(\frac{1}{e}\right)^{k/m}=e^{-k/m}\tageq
+\end{gather*}
+
+Inserendo più di un elemento, questo effetto si moltiplica, inserendo $n$ elementi, la probabilità che un bit rimanga $0$ è data da:
+\begin{gather*}
+    e^{-kn/m}
+\end{gather*}
+Quindi la probabilità che il bit sia uno è il suo complementare:
+\begin{gather*}
+    1-e^{-kn/m}
+\end{gather*}
+Per avere un falso positivo, ognuno dei $k$ bit testati deve avere valore $1$, per cui si ha:
+\begin{gather}
+    P\cong\left(1-e^{-kn/m}\right)^k
+\end{gather}
+$P$ è la probabilità di avere un falso positivo in un bloom filter di dimensione $m$, avendo $k$ funzioni di hash, con un insieme di $n$ elementi. Per minimizzare questa probabilità si pone $k$ al seguente valore:
+\begin{equation}
+    k=\frac{m\ln 2}{n}
+\end{equation}
+
+I bloom filter vengono utilizzati nel caching per CDN, per applicare una policy \textit{cache-on-second-hit}, conservando in cache solamente gli elementi richiesti dalla seconda volta.
+
+Vengono utilizzati in database distribuiti per verificare se un file o tabella contiene una riga o chiave specificata, diminuendo il numero di letture a disco, quando non è presente.
+
+I bloom filter non sono in grado di rappresentare insiemi dinamici, il processo di aggiunta è semplice, ma non è semplice rimuovere un elemento dall'insieme senza invertire l'intero processo.
+Per ovviare a questo problema esistono \textit{Counting Bloom Filter}, composti da un vettore non di bit, ma di contatori, in questo modo per rimuovere un elemento si decrementano tutti i contatori associati.
+
+\subsection{Counting Distinct Elements}
+
+%% *** [Flajolet, Martin. Probabilistic counting algorithms for data base applications. Journal of Computer and System Sciences, 31(2): 182-209, 1985]
+
+%% *** [Chakraborty, Vinodchandran, Meel. Distinct Elements in Streams: An Algorithm for the (Text) Book. European Symposium on Algorithms, 34: 1-6, 2022]
+
+La classe dei problemi di conteggio di elementi distinti consiste nel determinare il numero di elementi distinti in una sequenza di elementi $a_1,\cdots,a_n$, contenuti in $[1,m]$, dove:
+\begin{itemize}
+    \item Gli elementi arrivano uno dopo l'altro
+    \item Si possono osservare una sola volta
+    \item Si ha a disposizione solamente una memoria di $O(m)$
+    \item Non si pone importanza sul tempo di computazione
+\end{itemize}
+
+Si può utilizzare:
+\begin{itemize}
+    \item Per impedire attacchi di tipo DoS, contando e limitando le connessioni da IP distinti al servizio, si potrebbe applicare anche su DDoS, dove la sorgente del traffico potrebbero essere indirizzi in un intervallo, o caratterizzati da un profilo unico.
+    \item Per contare il numero di utenti distinti in un sito web
+\end{itemize}
+
+L'algoritmo triviale considera $m$ bit di spazio, impostando il bit ad uno, se l'elemento di indice corrispondente arriva dalla stream.
+
+%% TODO add img
+
+Un altro algoritmo triviale consiste nel memorizzare l'intera sequenza in $O(n\log m)$ bit di spazio.
+
+\begin{theorem}\label{thm:lb-1}
+    Ogni algoritmo deterministico che risolve il problema del conteggio di elementi distinti, utilizza $\Omega(m)$ bit
+\end{theorem}
+
+\begin{theorem}\label{thm:lb-2}
+    Supponendo esistano due algoritmi deterministici $Enc$ e $Dec$, che soddisfano le seguenti proprietà:
+    \begin{itemize}
+        \item $Enc$ prende in input una stringa $x\in\{0,1\}^m$, e restituisce una stringa $y\in\{0,1\}^k$
+        \item $Dec$ prende in input una stringa $y\in\{0,1\}^k$, e restituisce una stringa $x\in\{0,1\}^m$
+        \item Per ogni stringa $x\in\{0,1\}^m$, si ha che:
+        \begin{equation*}
+            Dec(Enc(x))=x
+        \end{equation*}
+    \end{itemize}
+    Allora:
+    \begin{equation*}
+        k\geq m
+    \end{equation*}
+\end{theorem}
+
+\begin{proof}[Dimostrazione di \ref{thm:lb-2}]
+    Sfruttando il \textit{Pigeonhole principle}: dati due insiemi $A$ e $B$, se $|B|<|A|$, allora almeno due elementi di $A$ vengono mappati allo stesso elemento di $B$.
+
+    Si suppone esistano $Enc$ e $Dec$, tali che $k<m$.
+    Per il pigeonhole principle, $Enc$ produce almeno due stringhe distinte $x_A\neq x_B$ tali che $Enc(x_A)=Enc(x_B)$.
+    Tuttavia, $Dec(Enc(x))=x$, per cui avendo $Dec(Enc(x_A))=Dec(Enc(x_B))$, si ha una contraddizione $x_A=x_B$.
+\end{proof}
+
+\begin{proof}[Dimostrazione di \ref{thm:lb-1}]
+    Supponendo esista un algoritmo deterministico $A$ che risolva il problema del conteggio di elementi distinti, usando $b<m$ bit, si mostra come si possa usare $A$ per realizzare uno schema di compressione per stringe binarie da $m$ bit, usando $b+O(\log m)$ bit. Per \ref{thm:lb-2}, si ha che $b+O(\log m)\geq k$, per cui $b\in\Omega(m)$.
+
+    Si definisce $Enc$, per ogni stringa $x=x_1\cdots x_m\in\{0,1\}^m$, si crea una sequenza corrispondente $S_x$, contenente tutti gli indici $i$ tali che $x_i=1$.
+    Questa funzione restituisce il numero di elementi distinti $d$ in $S_x$, composto da $O(\log m)$ bit, ed il contenuto della memoria di $A$, $y$, composto da $b$ bit.
+
+    $Dec$ ricompone $x=x_1\cdots x_m$, un bit $x_j$ alla volta. Si riprende l'esecuzione di $A$, inserendo la sua memoria $y$, ed inserendo progressivamente $1,2,\cdots,m$.
+    Dopo aver processato il primo elemento $1$, dal suo contenuto in memoria si può determinare il numero $d_1$ di elementi distinti in $S_x\cup\{1\}$. Se $d_1=d$ si pone $x_1=1$, altrimenti $x_1=0$. A questo punto si aggiorna $d\leftarrow d_1$, e si continua per ogni bit $j$ di $x$.
+    Usando $b+O(\log m)$ bit si può recuperare $x=x_1\cdots x_m$.
+
+    Per il teorema \ref{thm:lb-2}, si ha $b\geq m-O(\log m)$, per cui ogni algoritmo deterministico $A$ che risolve il problema utilizza $b\in\Omega(m)$ bit.    
+\end{proof}
 
 Questo problema fondamentalmente non si può risolvere rispetto all'algoritmo triviale.
 
-Si può accettare di modificare il problema secondo due punti di vista, si può abbandonare il determinismo, ed effettuare delle scelte casuali. Un'altra considerazione è non cercare la risposta ottima, ma ci si accontenta di un algoritmo di approssimazione. Se ha una costante di approssimazione $c$, la risposta dell'algoritmo, rispetto alla risposta corretta $x$, è compresa in $[x/c,x\cdot c]$.
+Si può accettare di modificare il problema secondo due punti di vista, si può abbandonare il determinismo, ed effettuare delle scelte casuali:
+\begin{theorem}
+    Ogni algoritmo randomizzato per risolvere il problema del conteggio di elementi distinti utilizza $\Omega(m)$ bit di spazio
+\end{theorem}
+Un'altra considerazione è non cercare la risposta ottima, ma ci si accontenta di un algoritmo di approssimazione:
+\begin{theorem}
+    Ogni algoritmo deterministico che calcola una $c-$approssimazione del problema del conteggio di elementi distinti, per una qualche costante $c$, utilizza $\Omega(m)$ bit di spazio
+\end{theorem}
+Se ha una costante di approssimazione $c$, la risposta dell'algoritmo, rispetto alla risposta corretta $x$, è compresa in $[x/c,x\cdot c]$.
 
-Se si vuole un'approssimazione, ma si forza l'algoritmo ad essere deterministico, si ha comunque un algoritmo lineare, allo stesso tempo se si forza a risolvere esattamente il problema, ma randomizzato, lo risolve comunque in tempo lineare.
+Se si vuole un'approssimazione, ma si forza l'algoritmo ad essere deterministico, si ha comunque un algoritmo lineare, allo stesso tempo se si forza a risolvere esattamente il problema, ma randomizzato, lo risolve comunque in spazio lineare.
+Per avere un algoritmo migliore di $\Gamma(m)$, bisogna considerare entrambe queste assunzioni.
+
 
 \subsubsection{Algoritmo di Flajolet-Martin}
 
+%% *** [Blasiok, ACM Transaction on Algorithms 2020]
+
 Il teorema ottimo, migliore che esiste su questo problema, usa strumenti molto complessi:
-\begin{quotation}
-    $\forall \varepsilon,\delta>0$, esiste un algoritmo che calcola con probabilità maggiore di $1-\delta$, una $(1+\varepsilon)$-approssimazione, per contare elementi distinti, usando uno spazio che di ordine:
+\begin{theorem}
+    $\forall \varepsilon,\delta>0$, esiste un algoritmo che calcola con probabilità maggiore di $1-\delta$, una $(1+\varepsilon)$-approssimazione, del problema del conteggio di elementi distinti, usando uno spazio di ordine:
     \begin{gather*}
         O\left(\log(m)+\log\left(\frac{1}{\delta}\right)\cdot\frac{1}{\varepsilon^2}\right)
     \end{gather*}
-\end{quotation}
+\end{theorem}
 
-Per come è stato definito, quest'approssimazione sarebbe compresa in $[x/(1+\varepsilon),x\cdot(1+\varepsilon)]$, per questo guardando al lato negativo si guarda a $1-\varepsilon$. Questa risposta in questo range intorno alla risposta corretta viene restituita con probabilità $1-\delta$.
+Per come è stato definito, quest'approssimazione sarebbe compresa in $[x/(1+\varepsilon),x\cdot(1+\varepsilon)]$, per questo guardando al lato negativo si guarda a $1-\varepsilon$: $[x\cdot(1-\varepsilon),x\cdot(1+\varepsilon)]$. La risposta in questo range intorno alla risposta corretta viene restituita con probabilità $1-\delta$.
 
 L'algoritmo è un algoritmo idealizzato, non può essere effettivamente implementato da un calcolatore:
-\begin{itemize}
-    \item Sceglie una funzione casuale $h:\{1,\cdots,m\}\to[0,1]$. La funzione è unica, il mapping definito dalla funzione è casuale, tale che $h(a_i)=h(a_j)$ se $a_i=a_j$.
+\begin{enumerate}
+    \item Sceglie una funzione casualmente $h:\{1,\cdots,m\}\to[0,1]$. La funzione è unica, il mapping definito dalla funzione è casuale, tale che $h(a_i)=h(a_j)$ se $a_i=a_j$.
     \item Si guarda lo stream, ed ogni intero che entra dallo stream si passa alla funzione $h$, e si mantiene un minimo, tra tutti i valori prodotti da questa funzione:
     \begin{gather*}
-        X=\min_{1,\cdots,n}\{h(a)\}
+        X=\min_{i=1,\cdots,n}\{h(a_i)\}
     \end{gather*}
     In questo modo si guarda tutto lo stream.
     \item In output si restituisce $t=1/X-1$
-\end{itemize}
+\end{enumerate}
 
-Si denota con $t_\mathcal{J}$ il numero di elementi distinti nell'istanza $\mathcal{J}$. Valori distinti tra $h(a_i)$ sono elementi casuali, e si aspetta che siano distribuiti uniformemente su $[0,1]$. Se $t_{\mathcal{J}}=1$, il valore di $X$ si aspetta sia $1/2$, per due elementi $1/3$, per cui per un qualsiasi valore $t_{\mathcal{J}}$, la maniera in cui la distribuzione in $[0,1]$ mappi i $t_{\mathcal{J}}$ numeri distinti, è tale da essere uniforme sull'intervallo, per cui il valore di $X$ è $1/(1+t_\mathcal{J})$, quindi $t_\mathcal{J}$ si aspetta essere $1/X-1$.
+L'algoritmo è idealizzato, non potendo memorizzare valori reali, inoltre, non è possibile memorizzare $m$ valori con uno spazio minore di $m$.
 
-Il valore atteso $\mathbb{E}(t)=t_\mathcal{J}$, è corretto, tuttavia, l'algoritmo ha una varianza molto elevata, quindi non è vero che una buona percentuale delle volte l'algoritmo si trova vicino alla risposta giusta. Se si ignora questo $h$ da memorizzare, allora l'algoritmo si memorizza un solo valore reale $X$.
+Si denota con $t_\mathcal{J}$ il numero di elementi distinti nell'istanza $\mathcal{J}$. Valori distinti tra $h(a_i)$ sono elementi casuali, e ci si aspetta che siano distribuiti uniformemente su $[0,1]$. 
+Se $t_{\mathcal{J}}=1$, il valore di $X$ si aspetta sia $1/2$, dividendo uniformemente l'insieme, con due elementi $X=1/3$ divide uniformemente in tre l'intervallo. Per cui per un qualsiasi valore $t_{\mathcal{J}}$, la maniera in cui la distribuzione in $[0,1]$ mappa i $t_{\mathcal{J}}$ numeri distinti, è tale da essere uniforme sull'intervallo: il valore di $X$ è $1/(1+t_\mathcal{J})$, quindi $t_\mathcal{J}$ si aspetta essere $1/X-1$.
 
+%% TODO add img distribuzione uniforme per vari valori di t_\mathcal{J}
 
-Per migliorare il problema del conteggio, si può eseguire più volte l'algoritmo di conteggio, analogamente si può eseguire più volte questo algoritmo, passando come parametri due valore $\varepsilon>0$ e $\eta>0$.
+Se si ignora il mapping $h$ da memorizzare, allora l'algoritmo conserva un solo valore reale $X$.
+Il valore atteso $\mathbb{E}(t)=t_\mathcal{J}$ è corretto, tuttavia, l'algoritmo ha una varianza molto elevata, quindi non è vero che una buona percentuale delle volte l'algoritmo si trova vicino alla risposta giusta. 
 
-Si vuole creare un algoritmo che produca per ogni istanza $\mathcal{J}$ con soluzione $t_{\mathcal{J}}$, con una probabilità maggiore di $1-\eta$ un valore $t^+$, tale che $t^+\in[(1-\varepsilon)t_{\mathcal{J}},(1+\varepsilon)t_{\mathcal{J}}]$.
+\subsubsection{Algoritmo di FM+}
 
-%% TODO continue...
+Per migliorare il problema del conteggio, si può eseguire più volte l'algoritmo di conteggio, analogamente si può eseguire più volte questo algoritmo, passando come parametri due valori $\varepsilon>0$ e $\eta>0$, tra le varie iterazioni.
 
+Si vuole creare un algoritmo che produca per ogni istanza $\mathcal{J}$ e soluzione $t_{\mathcal{J}}$, con una probabilità maggiore di $1-\eta$ un valore $t^+$ concentrato intorno alla soluzione corretta $t_\mathcal{J}$ con distanza minore di $\varepsilon$: $t^+\in[(1-\varepsilon)t_{\mathcal{J}},(1+\varepsilon)t_{\mathcal{J}}]$.
 
-Si riduce la varianza, scegliendo appropriati valori piccoli per $\varepsilon$ e $\eta$.
-Per la disuguaglianza di Chebyshev, l'algoritmo, con alta probabilità, produce una risposta vicina a quella corretta.
+Questo algoritmo effettua $q$ esecuzioni indipendenti di Flajolet-Martin, ognuna con una sua funzione $h$:
+\begin{gather*}
+    q=\frac{9}{\varepsilon^2\eta}
+\end{gather*}
+Sia $X_i$ il valore restituito dall'$i-$esima esecuzione dell'algoritmo, e sia $X^+$ la media tra questi valori:
+\begin{gather*}
+    X^+=\frac{1}{q}\sum_{i=1}^qX_i
+\end{gather*}
+Allora, l'algoritmo FM+, restituisce:
+\begin{equation}
+    t^+=\frac{1}{X^+}-1
+\end{equation}
 
-Per ogni $\varepsilon,\eta>0$, si ha $\Pr(|t^+-t_\mathcal{J}|\leq\varepsilon\cdot t_\mathcal{J})>1-\eta$.
+Il valore atteso è corretto, $\mathbb{E}(t^+)=t_\mathcal{J}$, potendo ridurre la varianza, scegliendo appropriati valori piccoli per $\varepsilon$ e $\eta$.
+Per la disuguaglianza di Chebyshev, l'algoritmo, con alta probabilità, produce una risposta vicina a quella corretta:
+Per ogni $\varepsilon,\eta>0$, si ha:
+\begin{equation*}
+    \Pr(|t^+-t_\mathcal{J}|\leq\varepsilon\cdot t_\mathcal{J})>1-\eta
+\end{equation*}
 
 Questa è comunque una versione idealizzata, dovendo memorizzare $q=9/\varepsilon^2\eta$ valori diversi, usando uno spazio $O(\log(m)/\varepsilon^2\eta)$.
 
-L'algoritmo successivo prova a variare questo valore...
+L'algoritmo successivo prova a migliorare l'occupazione spaziale.
 
-%% TODO inizio 1/12/26
-
-L'FM++ effettua più esecuzioni di FM+, limitando il bound, con una probabilità $1-\delta$ voluta totale, ed un numero di esecuzioni di FM+ con $\eta=1/3$ pari a $s=\lceil30\ln(1/\delta)\rceil$.
-
-Ogni FM++, restituisce un numero diverso di elementi distinti $t_i^+$, in output all'intero algoritmo FM++, viene restituito il valore mediano, $t^{++}$. Avendo $t_1^+,\cdots,t_s^+$ esecuzioni, non ci sono più di $s/2$ esecuzioni più piccole o più grandi.
+\subsubsection{Algoritmo di FM++}
 
 
-Considerando l'intervallo nel quale si considera giusta una risposta dell'algoritmo, centrata attorno alla risposta corretta $t_\mathcal{J}$: $(t_\mathcal{J}-\varepsilon,t_\mathcal{J}+\varepsilon)$, ignota, altrimenti l'algoritmo sarebbe superfluo. Le risposte dele singole FM+ contenute nell'intervallo sono considerate corrette.
-Se almeno la metà delle esecuzioni sono contenute nell'intervallo, allora il valore mediano è contenuto nell'intervallo. 
-La risposta restituita dall'algoritmo è giusta nel caso in cui almeno della metà delle esecuzioni delle singole FM+ sono contenute nell'intervallo.
+L'FM++ effettua più esecuzioni di FM+, limitando il bound, con una probabilità a cui si punta di $1-\delta$, ed un numero di esecuzioni di FM+ con $\eta=1/3$ pari a $s=\lceil30\ln(1/\delta)\rceil$.
 
-Ci si aspetta che la probabilità di errore di una singola FM+ è del 33\%, allora con la disuguaglianza di Chernoff si può dimostrare che la probabilità che almeno la metà delle esecuzioni corrette è almeno $1-\delta$. 
+Ogni FM++, restituisce un numero diverso di elementi distinti $t_i^+$. In output all'intero algoritmo FM++, viene restituito il valore mediano, $t^{++}$, tra le $t_1^+,\cdots,t_s^+$ soluzioni.
+Tra di queste non ci sono più di $s/2$ esecuzioni più piccole o più grandi di $t^{++}$.
 
-Formalmente si realizza attraverso un concetto di indicator random variabile, una variabile ausiliaria che vale zero, se il risultato di un FM+ è nell'intervallo, altrimenti uno:
-\begin{gather*}
-    Y_i=\begin{cases}
-        1&|t_i^+-t_\mathcal{J}|>\varepsilon\cdot t_\mathcal{J}\\
-        0
-    \end{cases}
-\end{gather*}
-Poiché la probabilità di errore è minore di un zero, il valore atteso della variabile è minore di un terzo:
-\begin{gather*}
-    \Pr(|t_i^+-t_\mathcal{J}|>\varepsilon\cdot t_\mathcal{J})<\frac{1}{3}\\
-    \mathbb{E}(Y_i)<\frac{1}{3}
-\end{gather*}
+\begin{proof}    
+    Considerando l'intervallo nel quale si considera giusta una risposta dell'algoritmo, centrata attorno alla risposta corretta $t_\mathcal{J}$: $(t_\mathcal{J}-\varepsilon,t_\mathcal{J}+\varepsilon)$, ignota, altrimenti l'algoritmo sarebbe superfluo. Le risposte dele singole FM+ contenute  in questo intervallo sono considerate corrette.
+    Se almeno la metà delle esecuzioni sono contenute nell'intervallo, allora il valore mediano è contenuto nell'intervallo. 
+    La risposta restituita dall'algoritmo è giusta nel caso in cui almeno della metà delle esecuzioni delle singole FM+ sono contenute nell'intervallo.
 
-Si guarda alla somma di questa variabile aleatoria:
-\begin{gather*}
-    Y=\sum_{i=1}^SY_i
-\end{gather*}
+    Ci si aspetta che la probabilità di errore di una singola FM+ sia del 33\%, $\eta=1/3$, allora con la disuguaglianza di Chernoff si può dimostrare che almeno la metà delle esecuzioni è corretta con probabilità $1-\delta$. 
 
-Questa è la condizione di Chernoff, somma di variabile reali indipendenti. L'algoritmo fallisce solamente se almeno la metà delle soluzioni ricadono all'esterno dell'intervallo centrale, quindi se $Y>s/2$.
-Ma è noto che il valore atteso della variabile è minore di $s/3$, per la linearità dei valori attesi, il valore atteso della somma è la somma dei valori attesi.
+    Formalmente, si realizza attraverso un concetto di \textit{indicator random variable}, una variabile ausiliaria che vale zero, se il risultato di un FM+ è nell'intervallo, altrimenti uno:
+    \begin{gather*}
+        Y_i=\begin{cases}
+            1&|t_i^+-t_\mathcal{J}|>\varepsilon\cdot t_\mathcal{J}\\
+            0
+        \end{cases}
+    \end{gather*}
+    Poiché la probabilità di errore è minore del 33\%, il valore atteso della variabile è anch'esso minore di un terzo:
+    \begin{gather*}
+        \Pr(|t_i^+-t_\mathcal{J}|>\varepsilon\cdot t_\mathcal{J})<\frac{1}{3}\\
+        \mathbb{E}(Y_i)<\frac{1}{3}
+    \end{gather*}
 
-Visto che questa variabile è la somma di variabili reali indipendenti, si può considerare la disuguaglianza di Chernoff:
-\begin{gather*}
-    \Pr\left(Y>\frac{s}{2}\right)\leq\Pr\left(Y>\frac{3}{2}\mathbb{E}(Y)\right)\\
-    \Pr\left(Y-\mathbb{Y}>\frac{1}{2}\cdot\mathbb{E}(Y)\right)<e^{-\frac{1/2^2\mathbb{E}(Y)}{2+1/2}}=e^{-\frac{s}{30}}<\delta
-\end{gather*}
+    Si guarda alla somma di questa variabile aleatoria:
+    \begin{gather*}
+        Y=\sum_{i=1}^sY_i
+    \end{gather*}
 
-La probabilità di errore decresce esponenzialmente rispetto al numero di esecuzioni di FM++, quindi è sufficiente scegliere un numero logaritmico di esecuzioni parallel di FM+:
-\begin{gather*}
-    s=\left\lceil30\ln\left(\frac{1}{\delta}\right)\right\rceil
-\end{gather*}
+    Questa è la condizione di Chernoff, somma di variabile reali indipendenti. L'algoritmo fallisce solamente se almeno la metà delle soluzioni ricadono all'esterno dell'intervallo centrale, quindi se $Y>s/2$.
+    Ma è noto che il valore atteso della variabile è minore di $s/3$, per la linearità dei valori attesi, il valore atteso della somma è la somma dei valori attesi.
+
+    Visto che questa variabile è la somma di variabili reali indipendenti, si può considerare la disuguaglianza di Chernoff:
+    \begin{gather*}
+        \Pr\left(Y>\frac{s}{2}\right)\leq\Pr\left(Y>\frac{3}{2}\mathbb{E}(Y)\right)\\
+        \Pr\left(Y-\mathbb{E}(Y)>\frac{1}{2}\cdot\mathbb{E}(Y)\right)<e^{-\frac{1/2^2\mathbb{E}(Y)}{2+1/2}}=e^{-\frac{s}{30}}<\delta
+    \end{gather*}
+
+    La probabilità di errore decresce esponenzialmente rispetto al numero di esecuzioni di FM++, quindi è sufficiente scegliere un numero logaritmico di esecuzioni parallel di FM+:
+    \begin{gather*}
+        s=\left\lceil30\ln\left(\frac{1}{\delta}\right)\right\rceil
+    \end{gather*}
+\end{proof}
 
 L'algoritmo permette di scegliere l'errore con una probabilità logaritmica sulla probabilità di errore sullo spazio usato. L'unica differenza è quindi questa complessità:
 \begin{gather*}
     O\left(\frac{\log(m)\cdot\log(1/\delta)}{\varepsilon^2}\right)
 \end{gather*}
 
+\subsubsection{Algoritmo FM non Idealizzato}
 
 Si considerano ora ipotesi per l'algoritmo non idealizzato, non si considera più possibile avere una funzione casuale che mappa un intervallo su $[0,1]$ valori reali, occupando uno spazio minore di $m$ interi. Per cui si considera una funzione $h:\{1,\cdots,m\}\to\{1,\cdots,m\}$.
-Arrivando un singolo intero si aspetta che la funzioni mappi il valore all'incirca alla metà, analogamente se gli interi che arrivano sono due, si aspetta che la risposta sia all'incirca $m/3$: $\lceil m/3\rceil$, $\lfloor m/3\rfloor$.
+Arrivando un singolo intero si aspetta che la funzioni mappi il valore all'incirca alla metà, analogamente se gli interi che arrivano sono due, si aspetta che la risposta sia all'incirca $m/3$: $\lceil m/3\rceil$ o $\lfloor m/3\rfloor$.
 Analogamente a prima si ha:
 \begin{gather*}
     \mathbb{E}(X)\approx\frac{m}{t_\mathcal{J}+1}\\
@@ -1827,12 +1989,14 @@ Il problema più importante è dovuto al comportamento della funzione $h$, che r
     \Pr(h(x_1)=y_1\land\cdots\land h(x_k)=y_k)=\Pr(h(x_1)=y_1)\times\cdots\times\Pr(h(x_k)=y_k)
 \end{gather*} 
 
-Questa variabili devono essere globalmente indipendenti, tuttavia, non si può ottenere una funzione di questo tipo che richieda meno di uno spazio lineare di memoria, $\Delta(m)$.
+%% *** [Fredman, Komlós (1984), "On the size of separating systems and families of perfect hash functions", SIAM J. Alg. Discr. Meth., 5(1): 61–68]
+
+Queste variabili devono essere globalmente indipendenti, tuttavia, non si può ottenere una funzione di questo tipo che richieda meno di uno spazio lineare di memoria, $\Omega(m)$.
 
 Si utilizza quindi una versione leggermente diversa di FM, per rimuovere questa dipendenza lineare dallo spazio, sotto l'ipotesi sufficiente di indipendenza a coppie.
 
 
-Dato un insieme $\mathcal{H}$ di funzioni di mapping indipendenti a coppie, scegliendo casualmente, uniformemente, funzioni dall'insieme $h\in\mathcal{H}$, si ha che per ogni $x\in\{1,\cdots,m\}$ si ha che $h(x)$ è uniformemente distribuito su $\{0,\cdots,m-1\}$, quindi per ogni $y\in\{0,\cdots,m-1\}$ la probabilità che questo venga mappato a $x$ è $1/m$.
+Dato un insieme $\mathcal{H}$ di funzioni di mapping indipendenti a coppie, scegliendo casualmente, uniformemente, funzioni dall'insieme $h\in\mathcal{H}$, si ha che per ogni $x\in\{1,\cdots,m\}$, $h(x)$ è uniformemente distribuito su $\{0,\cdots,m-1\}$, quindi per ogni $y\in\{0,\cdots,m-1\}$ la probabilità che questo venga mappato a $x$ è $1/m$.
 
 Inoltre, la probabilità che per ogni $y_1,y_2\in\{0,\cdots,m-1\}$ diversi e per ogni distinto $x_1,x_2\in\{1,\cdots,m\}$ la probabilità che accadano entrambi i mapping è data alla probabilità del prodotto dei singoli mapping:
 \begin{gather*}
@@ -1848,105 +2012,123 @@ Per ogni elemento $x\in\{1,\cdots,m\}$, il valore $y=h(x)$ è uniformemente dist
 
 Dovendo memorizzare solamente i coefficienti $a,b$ delle funzioni in $\mathcal{H}$, si impiegano $O(\log m)$ bit.
 
-\begin{quotation}
+\begin{theorem}
     Esiste un algoritmo che usa $O(\log m)$ bit di spazio e, con probabilità maggiore di 3/4, produce un valore $t$ tale che $t_\mathcal{J}/8\leq t\leq 8t_\mathcal{J}$
-\end{quotation}
+\end{theorem}
 
 L'algoritmo è analogo, si effettuano più esecuzioni per migliorare il bound.
 
-\begin{itemize}
+\begin{enumerate}
     \item Si prende una funzione casuale $h\in\mathcal{H}$
     \item Si memorizza il valore $X=\min_{i=1,\cdots,m}\text{lsb}\{h(a_i)\}$, salvando l'indice del bit meno significativo pari ad uno di $h(a_i)$.
     \item Restituisce $2^X$
-\end{itemize}
+\end{enumerate}
 
 L'equiprobabilità sta a monte dei singoli mapping, per cui una specifica funzione può non avere valori equiprobabili.
 
+Si effettuano una serie di considerazioni sulla distribuzione dei bit:
+\begin{enumerate}
+    \item Un elemento $a_i$ si mappa al bit $j$, se l'indice meno significativo di $h(a_i)$ è $j$. La probabilità che si mappi ad uno è $\approx$50\%, se è pari o dispari. Tuttavia, non necessariamente è esattamente il 50\%, poiché il valore $m$ non è una potenza di due, è un numero primo, e lo zero non si mappa su nessuno degli elementi.
+    \item La probabilità che si mappi ad un indice $j$, è $1/2^j$, i $j-1$ bit meno significativi devono valere 0. 
+    \item Il valore atteso degli elementi distinti che si mappano su uno è $\approx t_\mathcal{J}/2$, essendo la probabilità 1/2 per ogni elemento.
+    \item Il valore atteso degli elementi distinti che si mappano su $j$ è $\approx j_\mathcal{J}{2^j}$, dato che la probabilità è $\approx1/2^{j}$ per ogni elemento.
+    \item Il valore atteso di elementi che si mappano su un bit maggiore di $1$ è $<t_\mathcal{J}/2$, poiché per ogni elemento la probabilità è minore di $1/2$.
+    \item Il valore atteso di elementi che si mappano su un bit maggiore di $j$ è $<t_\mathcal{J}/2^j$, poiché per ogni elemento la probabilità è minore di $1/2^j$.
+    \item Il numero di elementi distinti che si mappano su $j$ è $t_\mathcal{J}/{2^j}$, per cui ci si aspetta esista un elemento che mappi a $\log_2t_\mathcal{J}$. Viceversa, visto che per uno specifico $j$ ci si aspetta siano presenti meno di $t_\mathcal{J}/2^j$ successivi, ci si aspetta di non avere elementi che si mappano su bit maggiori di $\log_2t_\mathcal{J}$.
+    Per cui, il valore atteso di $X$ è $\approx\log_2t_\mathcal{J}$, per cui l'output dell'algoritmo corrisponde a $2^X=t_\mathcal{J}$.
+\end{enumerate}
 
-Un elemento $a_i$ si mappa al bit $j$, se l'indice meno significativo di $h(a_i)$ è $j$. La probabilità che si mappi ad uno è $\approx$50\%, se è pari o dispari. Tuttavia, non necessariamente è esattamente il 50\%, poiché il valore $m$ non è una potenza di due, è un numero primo, e lo zero non si mappa su nessuno degli elementi.
 
-La probabilità che si mappi ad un indice $j$, è $1/2^j$, i $j-1$ bit meno significativi devono valere 0. 
-Il valore atteso degli elementi distinti che si mappano su uno è $\approx t_\mathcal{J}/2$, essendo la probabilità 1/2 per ogni ele
-mento.
-Il valore atteso degli elementi distinti che si mappano su $j$ è $\approx j_\mathcal{J}{2^j}$, dato che la probabilità è $\approx1/2^{j}$ per ogni elemento.
-Il valore atteso di elementi che si mappano su un bit maggiore di $j$ è $<t_\mathcal{J}/2$, poiché per ogni elemento la probabilità è minore di $1/2$.
-
-Il numero di elementi distinti che si mappano su $j$ è $t_\mathcal{J}{2^j}$, per cui si aspetta esista un elemento che mappi a $\log_2t\mathcal{J}$. Viceversa, visto che per uno specifico $j$ ci si aspetta siano presenti meno di $t_\mathcal{J}/2^j$ successivi, ci si aspetta di non avere elementi che si mappano su bit maggiori di $\log_2t_\mathcal{J}$.
-Per cui, il valore atteso di $X$ è $\approx\log_2t_\mathcal{J}$, per cui l'output dell'algoritmo corrisponde a $2^X=t_\mathcal{J}$.
-
-Si considera $Z_j$ il numero di elementi distinti che si mappano su $j$, $Z_{>j}$ è il numero di elementi distinti che is mappano su un bit maggiore di $j$.
+Si considera $Z_j$ il numero di elementi distinti che si mappano su $j$, $Z_{>j}$ è il numero di elementi distinti che si mappano su un bit maggiore di $j$.
 Il valore atteso di queste variabili è:
 \begin{gather*}
     \mathbb{E}(Z_j)\approx\frac{t_\mathcal{J}}{2^j}\\
-    \mathbb{E}(Z_{>j})<\frac{T_\mathcal{J}}{2^j}
+    \mathbb{E}(Z_{>j})<\frac{t_\mathcal{J}}{2^j}
 \end{gather*}
 La varianza $\mathbb{V}(Z_j)\leq t_\mathcal{J}/2^j$ utilizza l'indipendenza a coppie delle funzioni $h$. La varianza della somma è la somma delle varianze, nel momento in cui si ha un'indipendenza a coppie.
 
 
 Si vuole dimostrare che il valore restituito dall'algoritmo $X$ sia compreso tra i 7 bit centrati sul bit giusto con probabilità 75\%:
-\begin{gather*}
-    \Pr(\log_2t_\mathcal{J}-3\leq X\leq\log_2t_\mathcal{J}+3)<\frac{3}{4}
-\end{gather*}
-Applicando un esponenziale agli elementi interni si ha:
-\begin{gather*}
-    \Pr\left(\frac{t_\mathcal{J}}{8}\leq2^X\leq8t_\mathcal{J}\right)\geq\frac{3}{4}
-\end{gather*}
+\begin{proof}
+    Applicando un esponenziale agli elementi interni si ha:
+    \begin{gather*}
+        \Pr\left(\frac{t_\mathcal{J}}{8}\leq2^X\leq8t_\mathcal{J}\right)\geq\frac{3}{4}
+    \end{gather*}
 
-È possibile che la $X$ restituita sia troppo piccola o troppo grande:
-\begin{gather*}
-    \Pr(\log_2t_\mathcal{J}-3\leq X\leq\log_2t_\mathcal{J}+3)=1-\Pr(X<\log_2t_\mathcal{J}-3)-\Pr(X>\log_2t_\mathcal{J}+3)
-\end{gather*}
-È sufficiente dimostrare che ciascuno di questi due eventi accade con probabilità al massimo $1/8$.
+    È possibile che la $X$ restituita sia troppo piccola o troppo grande:
+    \begin{gather*}
+        \Pr(\log_2t_\mathcal{J}-3\leq X\leq\log_2t_\mathcal{J}+3)=1-\Pr(X<\log_2t_\mathcal{J}-3)-\Pr(X>\log_2t_\mathcal{J}+3)
+    \end{gather*}
+    È sufficiente dimostrare che ciascuno di questi due eventi accadono con probabilità al massimo $1/8$.
 
 
-Si considera $j^+=\log_2t_\mathcal{J}+3$. Il valore atteso degli elementi che si mappano oltre $j^+$, è dato da:
-\begin{gather*}
-    \mathbb{E}(Z_{>j^+})<\frac{t_\mathcal{J}}{2^{\log_2t_\mathcal{J}+3}}=\frac{1}{8}
-\end{gather*}
-D'altra parte $X$ è almeno $j^+$, se almeno un elemento si mappa a $j^+$:
-\begin{gather*}
-    \Pr(X>j^+)=\Pr(Z_{\geq j^+}\geq 1)
-\end{gather*}
-Applicando Markov si ha:
-\begin{gather*}
-    \Pr(Z_{\geq j^+}\geq a)\leq\frac{\mathbb{E}(Z_{>j^+})}{a}\\
-    Pr(Z_{\geq j^+}\geq1)<\frac{1}{8}
-\end{gather*}
+    Si considera $j^+=\log_2t_\mathcal{J}+3$. Il valore atteso degli elementi che si mappano oltre $j^+$, è dato da:
+    \begin{gather*}
+        \mathbb{E}(Z_{>j^+})<\frac{t_\mathcal{J}}{2^{\log_2t_\mathcal{J}+3}}=\frac{1}{8}
+    \end{gather*}
+    D'altra parte $X$ è almeno $j^+$, se almeno un elemento si mappa a $j^+$:
+    \begin{gather*}
+        \Pr(X>j^+)=\Pr(Z_{> j^+}\geq 1)
+    \end{gather*}
+    Applicando la disuguaglianza di Markov si ha:
+    \begin{gather*}
+        \Pr(Z_{> j^+}\geq a)\leq\frac{\mathbb{E}(Z_{>j^+})}{a}\\
+        \Pr(Z_{> j^+}\geq1)<\frac{1}{8}
+    \end{gather*}
 
 
-Considerando $j^-=\log_2t_\mathcal{J}-3$, si considera $\mathbb{E}(Z_{j^-})\approx t_\mathcal{J}/2^{(\log_2t_\mathcal{J}-3)}=8$. L'algoritmo restituisce una risposta minore di $j^-$, quando nessun elemento venga mappato dopo $j^-$, quindi nessun elemento venga mappato su $j^-$:
-\begin{gather*}
-    \Pr(X<j^-)\leq\Pr(Z_{j^-}=0)
-\end{gather*}
-Si utilizza Chebyshev:
-\begin{gather*}
-    \mathbb{V}(Z_{j^-})\leq\frac{t_\mathcal{J}}{2^{j^-}}\\
-    \Pr(Z_{j^-}=0)\leq\Pr(|Z_{j^-}-\mathbb{E}(Z_{j^-}|)\geq8)\leq\frac{1}{8^2}\cdot\frac{t_\mathcal{J}}{2^{j^-}}<\frac{1}{8}
-\end{gather*}
+    Considerando $j^-=\log_2t_\mathcal{J}-3$, si considera $\mathbb{E}(Z_{j^-})\approx t_\mathcal{J}/2^{(\log_2t_\mathcal{J}-3)}=8$. L'algoritmo restituisce una risposta minore di $j^-$, quando nessun elemento viene mappato dopo $j^-$, quindi nessun elemento viene mappato su $j^-$:
+    \begin{gather*}
+        \Pr(X<j^-)\leq\Pr(Z_{j^-}=0)
+    \end{gather*}
+    Si utilizza applica la disuguaglianza di Chebyshev:
+    \begin{gather*}
+        \mathbb{V}(Z_{j^-})\leq\frac{t_\mathcal{J}}{2^{j^-}}\\
+        \Pr(Z_{j^-}=0)\leq\Pr(|Z_{j^-}-\mathbb{E}(Z_{j^-})|\geq8)\leq\frac{1}{8^2}\cdot\frac{t_\mathcal{J}}{2^{j^-}}<\frac{1}{8}
+    \end{gather*}
+\end{proof}
 
-Per migliorare l'algoritmo non è necessario effettuare le media, e passare direttamente alle mediane per un algoritmo non idealizzato simile a FM++, avendo già una buona approssimazione con probabilità costante.
+\begin{theorem}
+    Per ogni $\delta>0$, esiste un algoritmo che risolve il problema del conteggio di elementi distinti, restituendo con probabilità maggiore di $1-\delta$ una $8-$approssimazione della soluzione usando uno spazio spazio $O(\log m\cdot\log(1/\delta))$ 
+\end{theorem}
 
-Questo algoritmo permette un'approssimazione con probabilità $1-\delta$ del problema degli elementi distinti con spazio $O(\log m\cdot\log(1/\delta))$.
+Per migliorare l'algoritmo non è necessario effettuare le media, e passare direttamente alle mediana per un algoritmo non idealizzato simile a FM++, avendo già una buona approssimazione con probabilità costante.
 
-\subsubsection{CVM}
 
-%% TODO 4/12/26 add
+%% *** [Blasiok, ACM Transaction on Algorithms 2020]
 
-L'algoritmo CWM per il problema del conteggio di elementi distinti, usa tre elementi distinti, una probabilità $p$, un campione, un insieme di elementi che si tiene, ed una soglia, la massima dimensione sel campione:
+\begin{theorem}
+    Per ogni $\varepsilon,\delta>0$, esiste un algoritmo che risolve il problema del conteggio di elementi distinti, restituendo con probabilità maggiore di $1-\delta$, una $(1+\varepsilon)-$approssimazione della soluzione usando uno spazio:
+    \begin{gather*}
+        O\left(\log m+\log\left(\frac{1}{\delta}\right)\cdot\frac{1}{\varepsilon^2}\right)
+    \end{gather*}
+\end{theorem}
+
+\subsubsection{Algoritmo di CVM}
+
+%% *** [Chakraborty, Vinodchandran, Meel, ESA 2022]
+
+\begin{theorem}
+    Per ogni $\varepsilon,\delta>0$, esiste un algoritmo che risolve il problema del conteggio di elementi distinti, restituendo con probabilità maggiore di $1-\delta$, una $(1+\varepsilon)-$approssimazione della soluzione usando uno spazio:
+    \begin{gather*}
+        O\left(\log m\cdot\frac{1}{\varepsilon^2}\cdot\left(\log n+\log\left(\frac{1}{\delta}\right)\right)\right)
+    \end{gather*}
+\end{theorem}
+
+L'algoritmo CWM per il problema del conteggio di elementi distinti, usa tre elementi distinti: una probabilità $p$, un campione $Sam$, un insieme di elementi che si tiene, ed una soglia $th$, la massima dimensione sel campione:
 \begin{gather*}
     th=\left\lceil\frac{12}{\varepsilon^2}\cdot\log\left(\frac{8n}{\delta}\right)\right\rceil
 \end{gather*}
 
-Mano mano che arrivano elementi nel campione $a_i$ si inserisce nel campione se non è già presente con probabilità $p$.
-Quando si riempie, il campione arriva a $th$, si scartano i campioni con probabilità $1/2$, si dimezza la probabilità $p$, se al termine di questa fase il numero di elementi nel campione rimane invariato, allora l'algoritmo fallisce.
+Mano mano che arrivano elementi, si inserisce $a_i$ nel campione se non è già presente con probabilità $p$.
+Quando si riempie il campione, arriva a $|Sam|=th$, ogni elemento del campione viene scartato con probabilità $1/2$ e si dimezza la probabilità $p$. Se al termine di questa fase il numero di elementi nel campione rimane invariato, allora l'algoritmo fallisce.
 
-Dopo la fase di scarto di ciascun elemento del 50\%, si aspetta di avere la metà degli elementi arrivati nella stream $th/2$. Dopo lo svuotamento nel campione si sono visti $th$ elementi. Da qui in poi la probabilità si dimezza, passa a 50\%, quindi per inserire un nuovo elemento nel campione bisogna vederne 2.
-Dopo che il campione si è riempito una volta e si è svuotato, si aspetta che il numero di elementi nel campione sia pari alla metà del numero di elementi distinti che si sono visti, poiché la risposta dell'algoritmo è numero di elementi nel campione oer $1/p$.
+Dopo la prima fase di scarto di ciascun elemento, si aspetta di avere la metà degli elementi arrivati nella stream $th/2$. Dopo lo svuotamento nel campione si sono visti $th$ elementi. Da qui in poi la probabilità si dimezza, passa al 50\%, quindi prima di inserire un nuovo elemento nel campione bisogna vederne 2.
 La variabile $p$ conta quante volte è stato dimezzato il campione, ovvero quante volte il campione si è riempito.
 
 L'algoritmo memorizza $th$ elementi, $\log(m)$ bit per elemento, quindi occupa uno spazio di complessità:
 \begin{gather*}
-    O\left(\log(m)\cdot\frac{1}{\varepsilon^2}\cdot\left(\log(n)+\log\left(\frac{1}{\delta}\right)\right)\right)
+    O\left(\log(m)\cdot\frac{1}{\varepsilon^2}\cdot\left(\log n+\log\left(\frac{1}{\delta}\right)\right)\right)
 \end{gather*}
 
 
@@ -1965,7 +2147,7 @@ L'algoritmo non fallisce con probabilità complementare:
 Un fallimento avviene quando il campione è pieno, ed il taglio non scarta nessuno degli $th$-elementi del campione.
 Questo avviene con probabilità $1/2^{th}$:
 \begin{gather*}
-    \frac{1}{2^{\left\lceil\frac{12}{\varepsilon^2}\cdot\log\left(\frac{8n}{\delta}\right)\right\rceil}}<\frac{1}{2^{\log(8n/\delta)}}=\frac{\delta}{2n}
+    \frac{1}{2^{\left\lceil\frac{12}{\varepsilon^2}\cdot\log\left(\frac{8n}{\delta}\right)\right\rceil}}<\frac{1}{2^{\log(8n/\delta)}}=\frac{\delta}{8n}
 \end{gather*}
 
 La probabilità che non scarti niente è una funzione esponenzialmente piccola rispetto alla dimensione del campione, quindi realisticamente la probabilità è molto minore.
@@ -1984,44 +2166,55 @@ La dimensione del campione è pari alla somma di queste variabili:
 Da questi bound di concentrazione, si intuisce che verrà utilizzato Chernoff.
 
 Si ha un primo lemma:
-\begin{quotation}
+\begin{lemma}
     Un qualsiasi elemento $x\in D_i$ è contenuto nel campione $Sam_i$ con probabilità $p_i$:
     \begin{gather*}
         \mathbb{E}(b_i^x)=p_i
     \end{gather*}
+\end{lemma}
+\begin{proof}
     La probabilità è equiprobabile su tutti i campioni. Nel momento in cui si sta guardando la variabile avrà valore:
     \begin{gather*}
         p=\frac{1}{2^k}\ \ k\in\mathbb{N}
     \end{gather*}
-    Considerando $1/2^q$, per qualche valore $q\leq k$, questo è il valore della variabile $p$, prima che la scorsa occorrenza di $x$ arriva dalla stream.
+    Considerando la probabilità di inserimento dell'elemento $x$: $1/2^q$, per qualche valore $q\leq k$, questo è il valore della variabile $p$, prima che la scorsa occorrenza di $x$ arriva dalla stream.
     La scorsa occorrenza di $x$ arriva sulla stream e viene rimossa e reinserita con probabilità $1/2^q$.
     Dopodiché l'algoritmo esegue $k-q$ tagli, ed ogni taglio mantiene $x$ con probabilità $1/2$, allora $x$ è in $Sam_i$ con probabilità:
     \begin{gather*}
         \frac{1}{2^q}\cdot\frac{1}{2^{k-q}}=\frac{1}{2^k}
     \end{gather*}
     Quindi ciascun elemento che si è visto nella storia dello stream ha la stessa probabilità di essere contenuto nel campione.
-\end{quotation}
+\end{proof}
 
 Il secondo lemma:
-\begin{quotation}
+\begin{lemma}
     Il valore atteso della dimensione del campione è data da:
     \begin{gather*}
-        \mathbb{E}(|Sam_i|)=|D_i|\cdot p_i\\
+        \mathbb{E}(|Sam_i|)=|D_i|\cdot p_i
+    \end{gather*}
+\end{lemma}
+\begin{proof}
+    Espandendo con la definizione della dimensione del campione:
+    \begin{gather*}
         \mathbb{E}(|Sam_i|)=\mathbb{E}\left(\sum_{x\in D_i}b_i^x\right)=\sum_{x\in D_i}\mathbb{E}(b_i^x)=\sum_{x\in D_i}p_i=|D_i|\cdot p_i
     \end{gather*}
+\end{proof}
+\begin{corollary}
     La dimensione del campione che si aspetta è pari alla dimensione di $D_{2n}$, il numero di elementi distinti che sono passati sullo stream, per cui la sua dimensione è la risposta che si cerca del problema. $p_{2n}$ è la probabilità finale, quindi si aspetta che il campione al termine dell'algoritmo valga:
     \begin{gather*}
         \mathbb{E}(|Sam_{2n}|)=t_\mathcal{J}\cdot p_{2n}
     \end{gather*}
     Questo giustifica il valore restituito dall'algoritmo.
-\end{quotation}
+\end{corollary}
 
 Il terzo lemma:
-\begin{quotation}
+\begin{lemma}
     Sia $\ell=\lceil\log(4t_\mathcal{J}/th)\rceil$, la soglia minima che dipende dal numero di elementi distinti, allora:
     \begin{gather*}
-        \Pr(p_{2n}<\frac{1}{2^\ell})<\frac{\delta}{4}
+        \Pr\left(p_{2n}<\frac{1}{2^\ell}\right)<\frac{\delta}{4}
     \end{gather*}
+\end{lemma}
+\begin{proof}
     Considerando un passo qualsiasi $i\in [1,3,\cdots,2n-1]$, si vuole dimostrare che la probabilità $p_i$ sia minore di questo valore con probabilità minore di $\delta/8n$:
     \begin{gather*}
         \Pr\left(p_i=\frac{1}{2^\ell}\land p_{i+1}=\frac{1}{2^{\ell+1}}\right)<\frac{\delta}{8n}
@@ -2032,7 +2225,7 @@ Il terzo lemma:
     \end{gather*}
     La probabilità è nota, $p_i=1/2^\ell$, mentre $D_i$  non è noto, è sicuramente minore uguale di $t_\mathcal{J}$
     \begin{gather*}
-        \Pr(|Sam_i|=th)=\frac{|D_i|}{2^\ell}=\frac{|D_i|}{2^\lfloor\log(4t_\mathcal{J}/th)\rceil}\leq\frac{t_\mathcal{J}}{2^{\log(4t_\mathcal{J}/th)-1}}=\frac{2t_\mathcal{J}}{4t_\mathcal{J}/2}=\frac{th}{2}
+        \Pr(|Sam_i|=th)=\frac{|D_i|}{2^\ell}=\frac{|D_i|}{2^{\lfloor\log(4t_\mathcal{J}/th)\rceil}}\leq\frac{t_\mathcal{J}}{2^{\log(4t_\mathcal{J}/th)-1}}=\frac{2t_\mathcal{J}}{4t_\mathcal{J}/th}=\frac{th}{2}
     \end{gather*}
     La probabilità che il campione sia completamente pieno è piccola, avendo un valore atteso della metà della dimensione totale:
     \begin{gather*}
@@ -2042,38 +2235,40 @@ Il terzo lemma:
     \begin{gather}
         \Pr\left(|Sam_i|-\frac{th}{2}\geq\frac{th}{2}\right)\leq e^{-\frac{th}{6}}\leq e^{-\frac{12\cdot\log(8n/\delta)}{6\varepsilon^2}}<2^{-\log(8n/\delta)}=\frac{\delta}{8n}
     \end{gather}
-\end{quotation}
+\end{proof}
 
-Le formule di Chernoff è applicabile se la variabile considerata è la somma di variabili binarie indipendenti. Questo non è propriamente vero per $b_i^x$, dato che la probabilità che un'elemento è nel campione dipende la probabilità che altri elementi siano nel campione.
+Le formule di Chernoff sono applicabili se la variabile considerata è la somma di variabili binarie indipendenti. Questo non è propriamente vero per $b_i^x$, dato che la probabilità che un'elemento è nel campione dipende dalla probabilità che altri elementi siano nel campione.
 Per risolvere questo problema si crea un ulteriore algoritmo che non rimuove elementi, dove le variabili sono veramente indipendenti. In questo algoritmo quando arriva un elemento $a_i$, lo rimuove dal campione se è presente e lo aggiunge con probabilità $p_i$.
 Anche nell'analisi successiva si assume che le variabili $b_i^x$ siano indipendenti, potendolo dimostrare analogamente sull'algoritmo gemello.
 
 Si considera la terza assunzione di fallimento, assumendo che non diventi mai piccolo e che non fallisca, restituisce una risposta lontana con probabilità minore di $\delta/4$.
-Per il terzo lemma, si suppone che $p_{2n}\geq1/2^\ell$. La probabilità che l'algoritmo restituisce una risposta sbagliata è:
-\begin{gather*}
-    \Pr(t<(1-\varepsilon)\cdot t_\mathcal{J}\lor t>(1+\varepsilon)\cdot t_\mathcal{J})\\
-    \Pr\left(|Sam_{2n}|<(1-\varepsilon)\cdot t_\mathcal{J}\cdot p_{2n}\lor |Sam_{2n}|>(1+\varepsilon)\cdot t_\mathcal{J}\cdot p_{2n}\right)
-\end{gather*}
+\begin{proof}
+    Per il terzo lemma, si suppone che $p_{2n}\geq1/2^\ell$. La probabilità che l'algoritmo restituisce una risposta sbagliata è:
+    \begin{gather*}
+        \Pr(t<(1-\varepsilon)\cdot t_\mathcal{J}\lor t>(1+\varepsilon)\cdot t_\mathcal{J})\\
+        \Pr\left(|Sam_{2n}|<(1-\varepsilon)\cdot t_\mathcal{J}\cdot p_{2n}\lor |Sam_{2n}|>(1+\varepsilon)\cdot t_\mathcal{J}\cdot p_{2n}\right)
+    \end{gather*}
 
-Usando il corollario del secondo lemma, $\mathbb{E}(|Sam_{2n}|)=t_\mathcal{J}\cdot p_{2n}$:
-\begin{gather*}    
-    \Pr\left(|Sam_{2n}|-\mathbb{E}(|Sam_{2n}|)<\varepsilon\cdot \mathbb{E}(|Sam_{2n}|)\lor |Sam_{2n}|-\mathbb{E}(|Sam_{2n}|)>\varepsilon\cdot \mathbb{E}(|Sam_{2n}|)\right)\\
-    \Pr\left(||Sam_{2n}|-\mathbb{E}(|Sam_{2n}|)|<\varepsilon\cdot \mathbb{E}(|Sam_{2n}|)\right)
-\end{gather*}
+    Usando il corollario del secondo lemma, $\mathbb{E}(|Sam_{2n}|)=t_\mathcal{J}\cdot p_{2n}$:
+    \begin{gather*}
+        \Pr(\mathbb{E}(|Sam_{2n}|)-|Sam_{2n}>\varepsilon\cdot\mathbb{E}(|Sam_{2n}|)\lor|Sam_{2n}-\mathbb{E}(|Sam_{2n}|)>\varepsilon\cdot\mathbb{E}(|Sam_{2n}|))=\\
+        \Pr(\left||Sam_{2n}-\mathbb{E}(|Sam_{2n}|)\right|>\varepsilon\cdot\mathbb{E}(|Sam_{2n}|))
+    \end{gather*}
 
-Si può applicare nuovamente la disuguaglianza di Chernoff:
-\begin{gather*}
-    \Pr\left(||Sam_{2n}|-\mathbb{E}(|Sam_{2n}|)|<\varepsilon\cdot \mathbb{E}(|Sam_{2n}|)\right)\leq2e^{-\frac{\varepsilon^2\cdot t_\mathcal{J}\cdot p_{2n}}{3}}
-\end{gather*}
-Sfruttando la condizione che $p_{2n}\geq1/2^\ell$ si ha:
-\begin{gather*}
-    p_{2n}\geq\frac{1}{2^{\lfloor\log(4t_\mathcal{J}/th)\rceil}}\geq\frac{1}{2^{\log(4t_\mathcal{J}/th)}}=\frac{th}{4t_\mathcal{J}}\\
-    2e^{-\frac{\varepsilon^2\cdot t_\mathcal{J}\cdot p_{2n}}{3}}\leq2e^{-\frac{\varepsilon^2\cdot \cancel{t_\mathcal{J}}\cdot th}{12\cancel{t_\mathcal{J}}}}
-\end{gather*}
-Usando il valore di $th$ definito precedentemente si ha:
-\begin{gather*}
-    2e^{-\frac{\varepsilon^2\cdot th}{12}}\leq2e^{-\log(8n/\delta)}=2e^{\log(\delta/8b)}=2\left(\frac{\delta}{8n}\right)^{1/\log_e2}<2\frac{\delta}{8}=\frac{\delta}{4}
-\end{gather*}
+    Si può applicare nuovamente la disuguaglianza di Chernoff:
+    \begin{gather*}
+        \Pr\left(||Sam_{2n}|-\mathbb{E}(|Sam_{2n}|)|>\varepsilon\cdot \mathbb{E}(|Sam_{2n}|)\right)\leq2e^{-\frac{\varepsilon^2\cdot t_\mathcal{J}\cdot p_{2n}}{3}}
+    \end{gather*}
+    Sfruttando la condizione che $p_{2n}\geq1/2^\ell$ si ha:
+    \begin{gather*}
+        p_{2n}\geq\frac{1}{2^{\lfloor\log(4t_\mathcal{J}/th)\rceil}}\geq\frac{1}{2^{\log(4t_\mathcal{J}/th)}}=\frac{th}{4t_\mathcal{J}}\\
+        2e^{-\frac{\varepsilon^2\cdot t_\mathcal{J}\cdot p_{2n}}{3}}\leq2e^{-\frac{\varepsilon^2\cdot \cancel{t_\mathcal{J}}\cdot th}{12\cancel{t_\mathcal{J}}}}
+    \end{gather*}
+    Usando il valore di $th$ definito precedentemente si ha:
+    \begin{gather*}
+        2e^{-\frac{\varepsilon^2\cdot th}{12}}\leq2e^{-\log(8n/\delta)}=2e^{\log(\delta/8b)}=2\left(\frac{\delta}{8n}\right)^{1/\log_e2}<2\frac{\delta}{8}=\frac{\delta}{4}
+    \end{gather*}
+\end{proof}
 
 Si suppone di conoscere $n$ a priori, si può ovviare questa condizione eseguendo diverse istanze dell'algoritmo su varie dimensioni, effettuando delle stime sul dominio di applicazione per determinare $n$.
 

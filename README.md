@@ -15,6 +15,9 @@ Appunti tratti dal corso di Algoritmi per Big Data, Anno Accademico 2026/27, Dip
 
 ## Materiale Aggiuntivo
 
+- [Animazione Interattiva](https://llimllib.github.io/bloomfilter-tutorial/) per un bloom filter
+- Corso di Harvard su [Algoritmi per Big Data](https://www.youtube.com/playlist?list=PL2SOU6wwxB0v1kQTpqpuu5kEJo2i-iUyf)
+
 ##
 
 Per segnalare eventuali refusi, correzioni o integrazioni aprite una [nuova issue](https://github.com/00Darxk/Algoritmi-per-Big-Data/issues/new/choose) o [pull request](https://github.com/00Darxk/Algoritmi-per-Big-Data/pulls), con le relative modifiche, nella repository.
