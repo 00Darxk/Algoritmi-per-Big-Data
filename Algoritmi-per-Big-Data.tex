@@ -2375,23 +2375,47 @@ Mentre con MinHash si ottiene una matrice di firme che che corrispondono agli in
 
 %% *** LSH per la distanza euclidea
 
+Si può effettuare LSH su un insieme di punti in uno spazio euclideo $k-$dimensionale. Si considera una linea $\ell\in\mathbb{R}^k$, si costruisce un parametro $a$ arbitrario che rappresenta una larghezza, che definirà l'ampiezza di bucket sulla linea. Si divide la linea in segmenti di ampiezza $a$, scegliendo arbitrariamente un punto di partenza. Al passo successivo, si proiettano i punti sulla linea, ed in base a quale dei bucket collide la proiezione, si assegna a quel bucket.
+
+Punti che sono vicini tra di loro con alta probabilità cadono nello stesso bucket, mentre se sono distanti cadono su bucket differenti, tuttavia è possibile che punti vicini vengano assegnati a bucket diversi, per il problema di quantizzazione oppure due punti lontani vengano assegnati allo stesso bucket per la proiezione.
+Per mitigare questi comportamenti si prendono più rette, potendo identificare per ogni punto un bucket su ogni retta corrispondente $\ell_i$.
+
+\begin{theorem}
+    La famiglia $\mathcal{F}$ per le distanze euclidee in $\mathbb{R}^2$ è $(a/2,2n,1/2,1/3)-$sensitive.
+\end{theorem}
+\begin{proof}
+    Se $d\ll a$ allora la probabilità che i punti si trovino sullo stesso bucket è almeno $1-d/a$.
+
+    Si prendono due punti a distanza $d$, considerando la linea $\ell$ traslata su uno dei due punti. Si considera l'angolo $\theta$ che forma la congiungente tra i due punti e la retta $\ell$ traslata. La proiezione sulla linea $\ell$ della distanza tra i due punti è un segmento $s$, $d|\cos\theta|\leq d$. Poiché $\ell$ è stata scelta casualmente, e la quantizzazione è casuale, guardando alla proiezione del primo punto, questa cade in maniera uniforme su ognuno dei punti del bucket.
+
+    Due proiezioni sono separate quando il secondo punto cade in un altro bucket, questo avviene con probabilità inverse alla probabilità che cadano sullo stesso bucket. La probabilità che cadano nello stesso bucket è il rapporto tra la distanza proiettata su $\ell$ $s$ per la dimensione del bucket: $s/a$:
+    \begin{gather*}
+        \Pr(a,b\leftarrow b_i)=1-\frac{s}{a}\geq1-\frac{d}{a}=1-\frac{a/2}{a}=\frac{1}{2}
+    \end{gather*}
+
+    Se $d>a$, due punti cadono nello stesso bucket se $d\cos\theta\leq a$, se $d=2a$, si ha $\theta\geq1/3$.
+\end{proof}
+
+Non è necessario conoscere l'espressione esplicita per la relazione tra le distanze, ma in questo caso è semplice esprimere esplicitamente ottenere un bound esplicito.
+
+\begin{theorem}
+    La famiglia $F$ per le distanze euclidee in $\mathbb{R}^k$ è $(d_1,d_2,p_1,p_2)-$sensitive.
+\end{theorem}
+A bassa dimensione è possibile calcolare il bound esplicito, ma è comunque possibile utilizzarle senza conoscere le formule esplicite.
+
 %% *** LSH per la distanza di hamming
 
+Si definisce la funzione $f_i(x)$ con output il valore $i-$esimo del vettore binario $x$.
+La probabilità di una collisione per due vettori $x,y$ di lunghezza $k$ è la frazione di elementi che sono comuni, rispetto al totale:
+\begin{gather*}
+    \Pr(f_i(x)=f_i(y))=\frac{k-d(x,y)}{k}=1-\frac{d(x,y)}{k}
+\end{gather*}
 
+\begin{theorem}
+    La famiglia di funzioni $\mathcal{F}$ per la distanza di Hamming sono ($d_1,d_2,1-d_1/k,1-d_2/k)-$sensitive
+\end{theorem}
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Sono simili alle funzioni di MinHash, la differenza tra la Jaccard similarity e la distanza di Hamming è il codominio, la distanza di Hamming va a $[0,k]$, per cui deve essere normalizzata.
+Mentre pe quanto riguarda le funzioni di MinHash, le permutazioni su questo spazio sono un numero molto elevato, viceversa, le funzioni di hash a disposizione sono solamente $k$. Solamente $k$ funzioni possono essere composte usando AND/OR costruzioni, questo limita la pendenza possibile della $S$-curve.
 
 \end{document}
