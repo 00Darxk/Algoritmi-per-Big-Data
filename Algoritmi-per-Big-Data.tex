@@ -2519,10 +2519,10 @@ Una volta computata la tabella $OPT[S,v]$, si può determinare il ciclo hamilton
 \end{gather*}
 
 Come tutti gli algoritmi di dynamic programming, l'algoritmo è definito ricorsivamente, ma viene definito iterativamente, costruendo le entry nell'ordine corretto, partendo dal caso base, progressivamente incrementando la dimensione di $S$.
-\begin{minted}[mathescape,escapeinside=||]{python}
+\begin{minted}[mathescape,escapeinside=||]{cs}
     foreach |$v\in V\setminus\{s\}$| do
         OPT[|$\{v\}$|,|$v$|]=|$d(s,v)$|
-    for j|$\leftarrow2$| to n-1 do
+    for |$j\leftarrow2$| to n-1 do
         foreach |$S\subseteq V\setminus\{s\}$| with |$\dim(S)=j$| do
             foreach |$v\in S$| do
                 OPT[|$S,v$|]|$\leftarrow\displaystyle\min_{u\in S\setminus\{v\}}\{$|OPT[|$S\setminus\{v\},v$|]|$+d(u,v)\}$|
