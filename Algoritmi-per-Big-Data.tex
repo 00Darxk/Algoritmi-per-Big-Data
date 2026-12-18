@@ -12,7 +12,7 @@
 \usepackage{bookmark}
 \usepackage{fancyhdr}
 \usepackage{romanbarpagenumber}
-% \usepackage{minted}
+\usepackage{minted}
 %\usepackage{subfig}
 \usepackage[italian]{babel}
 \usepackage{float}
@@ -38,7 +38,8 @@
 
 \newsavebox{\tempbox} %{\raisebox{\dimexpr.5\ht\tempbox-.5\height\relax}}
 \newtheorem{theorem}{Teorema}[subsection]
-\newtheorem{corollary}{Corollario}[theorem]
+\newtheorem{corollary}[theorem]{Corollario}
+\newtheorem{definition}[theorem]{Definizione}
 \newtheorem{lemma}[theorem]{Lemma}
 
 \makeatother
@@ -2417,5 +2418,120 @@ La probabilità di una collisione per due vettori $x,y$ di lunghezza $k$ è la f
 
 Sono simili alle funzioni di MinHash, la differenza tra la Jaccard similarity e la distanza di Hamming è il codominio, la distanza di Hamming va a $[0,k]$, per cui deve essere normalizzata.
 Mentre pe quanto riguarda le funzioni di MinHash, le permutazioni su questo spazio sono un numero molto elevato, viceversa, le funzioni di hash a disposizione sono solamente $k$. Solamente $k$ funzioni possono essere composte usando AND/OR costruzioni, questo limita la pendenza possibile della $S$-curve.
+
+\subsection{Algoritmi Esatti e Problema SAT}
+
+Alcuni problemi sono chiamati big quando sono inerentemente difficili, non per la dimensione dell'input. Per esempio problemi sullo studio di molecule, NP-hard, composti da al massimo un centinaio di atomi, per questi problemi è di interesse una soluzione esatta.
+
+Uno dei più famosi problemi di questo tipo è del commesso viaggiatore, ancora il migliore algoritmo per questo problema, da 60 anni. Un'altro tipo di problema è individuare clique massimali su grafi.
+
+Ci sono dei problemi per cui non sono conosciute soluzioni polinomiali. Tanti problemi importanti in pratica sono inerentemente difficili, NP-hard, problemi di ricerca per i quali non sono noti algoritmi polinomiali.
+Si hanno due possibili approcci, si sacrifica l'ottimalità, usando delle euristiche, come il Simulated Annealing, oppure algoritmi approssimati, eseguiti in tempo polinomiale, restituendo una soluzione vicina all'ottimo, il primo è l'algoritmo di Christofides.
+Un'altro approccio non sacrifica l'ottimalità, è necessaria la soluzione ottima, quindi si cercano algoritmi esponenziali, la cui base è piccola. La ricerca su questa tematica è molto alta, rappresentando problemi molto importanti dell'informatica. Un'altra soluzione sono gli algoritmi parametrizzati, una variante degli algoritmi esponenziali, dove l'esponenziale viene isolata su dei parametri caratteristici dell'istanza. La caratteristica esponenziale è rappresentata da un parametro, questi algoritmi sono esponenziali nel parametro e polinomiale sull'istanza.
+
+Gli algoritmi esponenziali possono essere veloci su istanze di dimensione media, nella pratica quando si supera il cubo algoritmi polinomiali vengono scartati. Un algoritmo con una base esponenziale pari a $1.2$ ha un tempo di esecuzione migliore di un algoritmo quartico. Per alcuni problemi difficili quest'analisi è di interesse.
+Il problema TSP, \textit{Traveling Sales-Person}, studiatissimo, esistono algoritmi sofisticati su delle istanze $n\leq200$, sono competitivi rispetto ad algoritmi esatti, l'istanza più grande nota risolvibile è $n=85900$.
+Un'altro aspetto reale, ma artificiale, sono le costanti nascoste nella notazione asintotica, questo possono influire di molto sul tempo di esecuzione dell'algoritmo. Per alcuni problemi fondamentali non è noto un algoritmo che si comporti sostanzialmente meglio rispetto ad algoritmi esaustivi.
+Ad Ottobre 2026, sono usciti una catena di risultati scientifici, alimentati da AI, affermando di aver trovato algoritmi sub-esponenziali per il problema SAT. Nella pratica, la teoria della complessità computazionale si basa su due ipotesi, corollario per tutte le ricerche recenti, per cui sembra che questo spazio inesplorabile non sia veramente così aspro, potendolo attaccare in modi più efficienti.
+\begin{definition}
+    Dato un $k$ costante, $k-$SAT è un problema di determinare se una formula booleana composta da al massimo $k$ elementi, è soddisfacibile.
+    \begin{itemize}
+        \item Sia $\delta_k$ l'esponente ottimale per l'algoritmo esponenziale tale che $k-$SAT può essere risolto in tempo $2^{\delta_kn}\times c$. Cercare esaustivamente produce un valore $\delta_k\leq1$
+    \end{itemize}
+\end{definition}
+
+% *** Impagliazzo e Paguri 
+
+Si è congetturato nel 2001 che $\delta_3$ è maggiore di zero, per cui l'algoritmo è esponenziale, \textit{Exponential Time Hypothesis}, ETH. Da tutti gli articoli dal 2001 si presupponeva che questa congettura fosse vera, tuttavia, questa congettura è falsa.
+La congettura diceva che $3-$SAT non poteva essere risolta in tempo sotto-esponenziale $2^{o(n)}$.
+
+Gli stessi ricercatori hanno reso ancora più forte la congettura, \textit{Strong ETH}, SETH, passando $\lim_{k\to\infty}\delta_k=1$, quindi aumentando il numero di elementi, il tempo sufficiente tende ad esattamente $2^n$. Non solo richiede che tutti i fattori esponenziali siano maggiori di zero, ma che per il problema SAT sia necessario un tempo esponenziale.
+
+Nell'Ottobre 2026, Anthropic e OpenAI, indipendentemente hanno affermato che esista un algoritmo che risolva il problema $k-$SAT con $k$ fissato, in meno di un tempo $2^{o(n)}$:
+\begin{equation}
+    \mathcal{O}^*\left(2^{\mathcal{O}_k(n\log\log n/\sqrt{n})}\right)=\mathcal{O}^*\left(2^{o(n)}\right)
+\end{equation}
+Tuttavia, non sono ancora riusciti a dimostrare che per SAT, senza limiti sulle clausole esista un algoritmo che risolva in tempo $\mathcal{O}(c^n)$, con $c<2$.
+Questi algoritmi hanno un comportamento asintotico, e non esiste un'implementazione di quegli algoritmi, avendo costanti molto grandi, su input sufficientemente grandi per avere vantaggio su un algoritmo classico, all'incirca $k>10^{7}$.
+
+
+Bisogna considerare un confronto tra miglioramento dell'hardware e algoritmi esponenziali migliori. Migliorando l'hardware, aumentando le prestazioni di una costante $c$, su problemi intrinsecamente difficili, il miglioramento ottenuto è additivo, passando da istanze di dimensione $n_0$ a $n_0+c$. Quindi il miglioramento hardware di fronte ad un problema esponenziale no nha l'impatto desiderato.
+Invece ridurre la base dell'esponente, passando da $a\to b$, $b<a$, ha un effetto moltiplicativo sulla dimensione delle istanze gestibili $n_0$. Supponendo di avere un algoritmo che esegue in $a^n$, avendo un budget di tempo $t$, le istanze gestibili sono decretate da questa costante, può gestire al massimo $n_0$, con $a^{n_0}\in t$.
+Riducendo la base dell'esponente da $a$ a $b$, con $b<a$, allora supponendo di avere o stesso budget di tempo, le istanze gestibili sono date da:
+\begin{gather*}
+    n'_0=n_0\cdot\log_ba
+\end{gather*}
+Poiché la base $b$ è minore di $a$, $\log_ba>1$, quindi si ha un incremento moltiplicativo sulla dimensione dell'istanza.
+
+
+Considerando un calcolatore che incrementa le sue prestazioni, quello che aumenta è il tempo a disposizione $c\cdot t$, per cui si ha un incremento:
+\begin{gather*}
+    a^{n_0'}\stackrel{!}{=}c\cdot t=c\cdot a^{n_0}\rightarrow n'_0=\log_a+c+n_0
+\end{gather*}
+
+Prendendo qualunque polinomio, moltiplicato per un'esponenziale, l'algoritmo risultante dipende interamente dall'esponenziale nella sua rappresentazione asintotica. Quando si dice esponenziale, si considera due oggetti distinti in base alla loro base: $\mathcal{O}(2^n){\subsetneq}\mathcal{O}(4^n)$. Si dimostra assumendo che non sia vero:
+\begin{proof}
+    \begin{gather*}
+        2^n\in\Omega(4^n)\Rightarrow\exists c>0\exists n_0>0\forall n\geq n_0\ :\ 2^n\geq c\cdot 4^n
+    \end{gather*}
+\end{proof}
+Gli aspetti polinomiali non sono importanti, per cui si definisce una notazione che include solamente questi fattori esponenziali, $\mathcal{O}^*$ considera solo il tasso di crescita di algoritmi esponenziali.
+\begin{definition}
+    $f(n)\in\mathcal{O}^*(g(n))\iff \exists$ polinomio $p(n)$ con $f(n)\in\mathcal{O}(g(n)\cdot p(n))$
+\end{definition}
+Un algoritmo $\mathcal{O}^*(1)$, potrebbe racchiudere termini polinomiali non accettabili, quindi non è una buon notazione per descrivere l'efficacia di un algoritmo non esponenziale.
+
+\subsection{Problema del Commesso Viaggiatore}
+
+\begin{definition}
+    Dato un insieme di città $V=\{v_1,\cdots,v_n\}$, dato per ogni coppia di città una distanza $d(v_i,v_j)\in\mathbb{Q}_{\geq0}$, con precisione finita. Si ha un grafo $G$ composto da $n$ competo, con archi pesati: $G=K_n=(V,E)$, con $d:E\to\mathbb{Q}_{\geq0}$.
+    
+    Il ristato del problema è un ciclo hamiltoniano, la cui lunghezza è la lunghezza minima totale:
+    \begin{gather*}
+        HC=(v_{\pi(1)},\cdots,v_{\pi(n)},v_{\pi(1)})\ : \ d(v_{\pi(n)},v_{\pi(1)})+\sum_{i=1}^{n-1}d(v_{\pi(i)},v_{\pi(i+1)})
+    \end{gather*}
+\end{definition}
+
+L'algoritmo triviale consiste nel generare tutte le permutazioni, scegliendo l'ottimo tra tutte queste, $\mathcal{O}(n!\cdot n)=\mathcal{O}^*(n!)\subseteq2^{\mathcal{O}(n\log n)}$, essendo $n!\leq n^n$, è peggiore di un algoritmo esponenziale.
+
+L'algoritmo è stato realizzato da Bellman-Held-Karp, simultaneamente Bellman da solo ed Hell e Karp sono arrivati allo stesso algoritmo.
+L'idea classica è quella di riusare soluzioni, guardando ad una soluzione ottima del problema intero, e guardando al sotto-problema, questa proietta ad una soluzione all'istanza più piccola.
+
+Si costruiscono prima le soluzioni ottime delle sotto-istanze, salvandole in una tabella, componendole insieme per costruire una soluzione, senza ricalcolarle. Questa è l'idea base del dynamic programming.
+Anthropic ha affermato di aver trovato un algoritmo migliore, ma solamente con pesi unitari.
+
+
+Si sceglie un vertice sorgente $s\in V$, guardando ad ogni sotto-insieme $S\subseteq V\setminus\{s\}$ ed il suo ``complementare'' $V\setminus (S\cup \{s\})$, si considera un vertice $v\in S$ definendo una tabella di dynamic programming, indicizzata da due parametri $S$, ed il vertice contenuto $v$. Questa tabella contiene la lunghezza ottima del percorso più breve che va da $s$ fino a $v$, utilizzando tutti e soltanto i vertici dentro $S$.
+
+Si possono calcolare tutte gli elementi della tabella ricorsivamente, con questo si può calcolare il ciclo di lunghezza ottima che passa per un insieme $S$.
+
+Si definisce il caso base:
+\begin{equation*}
+    S=\{v\},\ \forall v\neq s\ :\ OPT[\{v\},v]=d(s,v)
+\end{equation*}
+Per ogni $|S|\geq 2$, si calcola $OPT[S,v]$ ricorsivamente, cercando tra i vicini $u$ di $v$ dentro ad $S$, si guarda al sotto-problema $S\setminus v$, prendendo quello che minimizza il valore ottimo del sotto-problema più il peso dell'arco che collega $u$ fino a $v$:
+\begin{gather*}
+    OPT[S,v]=\min_{u\in S\setminus \{v\}}\{OPT[S\setminus\{v\}+d(u,v)]\}
+\end{gather*}
+Una volta computata la tabella $OPT[S,v]$, si può determinare il ciclo hamiltoniano, guardando all'insieme $V\setminus s$, si cerca un percorso che raggiunge in maniera ottima un vicino $w$ di $s$ a distanza ottima totale:
+\begin{gather*}
+    OPT=\min_{w\in V\setminus\{s\}}\{OPT[V\setminus\{s\},w]+d(s,w)\}
+\end{gather*}
+
+Come tutti gli algoritmi di dynamic programming, l'algoritmo è definito ricorsivamente, ma viene definito iterativamente, costruendo le entry nell'ordine corretto, partendo dal caso base, progressivamente incrementando la dimensione di $S$.
+\begin{minted}[mathescape,escapeinside=||]{python}
+    foreach |$v\in V\setminus\{s\}$| do
+        OPT[|$\{v\}$|,|$v$|]=|$d(s,v)$|
+    for j|$\leftarrow2$| to n-1 do
+        foreach |$S\subseteq V\setminus\{s\}$| with |$\dim(S)=j$| do
+            foreach |$v\in S$| do
+                OPT[|$S,v$|]|$\leftarrow\displaystyle\min_{u\in S\setminus\{v\}}\{$|OPT[|$S\setminus\{v\},v$|]|$+d(u,v)\}$|
+    return |$\displaystyle\min_{v\in V\setminus\{s\}}\{$|OPT[|$V\setminus\{s\},v$|]|$+d(v,s)\}$|
+\end{minted}
+
+
+L'algoritmo risolve con tempo $\mathcal{O}(2^nn^2)\subseteq\mathcal{O}^*(2^n)$, tuttavia ha un'occupazione spaziale di almeno $\Omega(2^n\cdot n)$, mentre l'approccio esaustivo calcola con spazio polinomiale.
+
+Questo algoritmo inoltre calcola solamente il costo dell'ottimo. Si può ovviare inserendo nella tabella, oltre al valore corrente, il vertice $u$, dal quale si esegue il salto, in questo modo ogni vertice conosce il suo predecessore.
 
 \end{document}
